@@ -1,0 +1,78 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>ViChess Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#1b1a18;--card:#34312d;--line:#4a4742;--ink:#f5f3ee;--mut:#8f8a80;--g:#81b64c;--r:#d1544a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;padding:16px;max-width:980px;margin:auto}
+h1,h2{margin:0 0 10px}input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{cursor:pointer;background:var(--g);border:0;color:#fff;font-weight:700}button.d{background:var(--r)}button.s{background:var(--card);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px}
+.mut{color:var(--mut)}.bad{color:var(--r);font-weight:700}.ok{color:var(--g);font-weight:700}.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%}td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+pre{background:#262421;padding:8px;border-radius:8px;overflow:auto;max-height:200px}[hidden]{display:none!important}
+</style></head><body>
+<h1>ViChess Admin</h1>
+<div id="login" class="card" hidden><div class="row"><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Kata sandi"><button id="go">Masuk</button></div><div id="err" class="bad"></div></div>
+<div id="main" hidden>
+  <div class="row"><span id="who" class="mut"></span><button class="s" id="out">Keluar</button></div>
+  <div class="card"><h2>Pemain</h2>
+    <div class="row"><input id="q" placeholder="Cari nama / email"><button id="find">Cari</button><button class="s" id="recent">Semua partai terbaru</button></div>
+    <div class="sc"><table><thead><tr><th>Nama</th><th>Email</th><th>Elo</th><th>Main</th><th>Title</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="pl"></tbody></table></div></div>
+  <div class="card"><h2 id="mh">Partai</h2><div class="sc"><table><thead><tr><th>Waktu</th><th>Putih</th><th>Hitam</th><th>Hasil</th><th>Langkah</th><th>Flag</th><th></th></tr></thead><tbody id="ml"></tbody></table></div></div>
+  <div class="card" id="det" hidden></div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},sb=null,names={};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fail(e){alert((e&&e.message)||e)}
+fetch('/api/config',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(c){
+  if(!c||!c.url){document.body.insertAdjacentHTML('beforeend','<p class="bad">/api/config tidak ditemukan.</p>');return}
+  sb=supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  sb.auth.getSession().then(function(r){r.data.session?enter():($('login').hidden=false)});
+});
+function enter(){
+  sb.auth.getUser().then(function(r){var u=r.data.user;if(!u)throw 0;
+    return sb.from('profiles').select('name,is_admin').eq('id',u.id).single().then(function(q){
+      if(!q.data||!q.data.is_admin){sb.auth.signOut();$('main').hidden=true;$('login').hidden=false;$('err').textContent='Akun ini bukan admin.';return}
+      $('login').hidden=true;$('main').hidden=false;$('who').textContent='Admin: '+q.data.name;players('');recent();});
+  }).catch(function(){$('login').hidden=false});
+}
+$('go').onclick=function(){$('err').textContent='';sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value}).then(function(r){if(r.error)$('err').textContent=r.error.message;else enter()})};
+$('out').onclick=function(){sb.auth.signOut().then(function(){location.reload()})};
+$('find').onclick=function(){players($('q').value.trim())};
+$('recent').onclick=function(){recent()};
+function players(q){sb.rpc('admin_players',{q:q}).then(function(r){if(r.error)return fail(r.error);
+  $('pl').innerHTML=r.data.map(function(p,i){names[p.uid]=p.pname;
+    return '<tr><td>'+esc(p.pname)+(p.is_admin?' <span class="ok">[admin]</span>':'')+'</td><td>'+esc(p.email)+'</td><td>'+p.elo+'</td><td>'+p.games+'</td>'
+    +'<td><select data-t="'+i+'"><option value="">—</option>'+['CM','FM','IM','GM','MASTER'].map(function(t){return '<option'+(p.title===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select> <button data-st="'+i+'">Simpan</button></td>'
+    +'<td>'+(p.banned?'<span class="bad">BAN</span> '+esc(p.ban_reason):'<span class="ok">aktif</span>')+'</td>'
+    +'<td><button class="'+(p.banned?'s':'d')+'" data-b="'+i+'">'+(p.banned?'Buka ban':'Ban')+'</button> <button class="s" data-m="'+i+'">Partai</button></td></tr>'}).join('');
+  var L=r.data;
+  document.querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){var i=+b.dataset.st,t=document.querySelector('[data-t="'+i+'"]').value;
+    sb.rpc('admin_title',{p_uid:L[i].uid,p_title:t}).then(function(x){x.error?fail(x.error):players(q)})}});
+  document.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){var p=L[+b.dataset.b],ban=!p.banned,why=null;
+    if(ban){why=prompt('Alasan ban '+p.pname+'?','cheat');if(why===null)return}
+    sb.rpc('admin_ban',{p_uid:p.uid,p_ban:ban,p_reason:why}).then(function(x){x.error?fail(x.error):players(q)})}});
+  document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){var p=L[+b.dataset.m];recent(p.uid,p.pname)}});
+})}
+function recent(uid,nm){var q=sb.from('matches').select('id,white,black,result,reason,moves,flags,status,created_at').order('created_at',{ascending:false}).limit(30);
+  if(uid)q=q.or('white.eq.'+uid+',black.eq.'+uid);
+  $('mh').textContent=uid?'Partai '+nm:'Partai terbaru';$('det').hidden=true;
+  q.then(function(r){if(r.error)return fail(r.error);var ids={};r.data.forEach(function(m){ids[m.white]=1;ids[m.black]=1});
+    sb.from('profiles').select('id,name').in('id',Object.keys(ids)).then(function(n){(n.data||[]).forEach(function(p){names[p.id]=p.name});
+      $('ml').innerHTML=r.data.map(function(m,i){return '<tr><td>'+new Date(m.created_at).toLocaleString()+'</td><td>'+esc(names[m.white])+'</td><td>'+esc(names[m.black])+'</td><td>'
+        +(m.status==='active'?'berjalan':esc(m.result+' · '+(m.reason||'')))+'</td><td>'+m.moves.length+'</td><td>'+(m.flags.length?'<span class="bad">'+m.flags.length+'</span>':'')+'</td><td><button class="s" data-d="'+i+'">Cek</button></td></tr>'}).join('');
+      document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){detail(r.data[+b.dataset.d])}})})})}
+function side(m,mv,par){var t=[],prev=null;mv.forEach(function(x,i){if(i>0)t.push(x.t-mv[i-1].t)});return t.filter(function(_,i){return i%2===par})}
+function stats(a){if(!a.length)return'–';var s=a.reduce(function(x,y){return x+y},0)/a.length,v=a.reduce(function(x,y){return x+(y-s)*(y-s)},0)/a.length;
+  var fast=a.filter(function(x){return x<1000}).length;return 'rata² '+(s/1000).toFixed(1)+' dtk · simpangan '+(Math.sqrt(v)/1000).toFixed(1)+' · <1 dtk: '+fast+'/'+a.length+(a.length>=15&&fast/a.length>.6?' <span class="bad">⚠ mencurigakan</span>':'')}
+function detail(m){var mv=m.moves,rows=mv.map(function(x,i){var dt=i?((x.t-mv[i-1].t)/1000).toFixed(1):'–';return '<tr><td>'+(Math.floor(i/2)+1)+(i%2?'…':'.')+'</td><td>'+esc(x.s)+'</td><td>'+esc(x.u)+'</td><td'+(i&&x.t-mv[i-1].t<700?' class="bad"':'')+'>'+dt+'</td><td>'+(x.ms/1000).toFixed(1)+'</td></tr>'}).join('');
+  $('det').hidden=false;$('det').innerHTML='<h2>'+esc(names[m.white])+' (putih) vs '+esc(names[m.black])+' (hitam)</h2>'
+   +'<p>Hasil: <b>'+esc(m.result||'berjalan')+'</b> '+esc(m.reason||'')+'</p>'
+   +'<p>Putih: '+stats(side(m,mv,0))+'<br>Hitam: '+stats(side(m,mv,1))+'</p>'
+   +'<p class="mut">Flag / klaim:</p><pre>'+esc(JSON.stringify(m.flags))+'</pre>'
+   +'<div class="sc"><table><thead><tr><th>#</th><th>SAN</th><th>UCI</th><th>Waktu mikir (dtk)</th><th>Sisa jam (dtk)</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  $('det').scrollIntoView({behavior:'smooth'})}
+})();
+</script></body></html>
