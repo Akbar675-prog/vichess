@@ -2634,7 +2634,12 @@ window.VC = (function () {
         VC.pvpGet(id).then(function (row) {
           var my = row.white_id === profile.id ? 'w' : 'b';
           var oid = my === 'w' ? row.black_id : row.white_id;
-          if (!oid) throw new Error('Menunggu data lawan (white_id/black_id kosong).');
+          if (!oid) {
+            // Lawan belum masuk, lanjutkan polling setiap 2 detik
+            alive = true;
+            timer = setInterval(attempt, 2000);
+            return;
+          }
           return VC.oppProfile(oid).then(function (op) {
             var names = {}, elos = {};
             names[my] = (profile.title ? profile.title + ' ' : '') + profile.name;
@@ -2732,6 +2737,7 @@ window.VC = (function () {
       finish(row.result, row.reason);
     }
   }
+
 
   /* ---------- Riwayat Permainan & Ulasan Permainan ---------- */
   var HIST_KEY = 'vichess.history.v1';
