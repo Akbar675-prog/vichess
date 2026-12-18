@@ -2624,7 +2624,6 @@ window.VC = (function () {
     function attempt() {
       VC.pvpFind().then(function (res) {
         if (!alive || !res) return;
-        // Ambil UUID baik jika server mengembalikan string, objek, atau array
         var id = typeof res === 'string'
           ? res
           : (Array.isArray(res) ? (res[0] && (res[0].id || res[0])) : res.id);
@@ -2632,10 +2631,12 @@ window.VC = (function () {
         alive = false;
         clearInterval(timer);
         VC.pvpGet(id).then(function (row) {
-          var my = row.white_id === profile.id ? 'w' : 'b';
-          var oid = my === 'w' ? row.black_id : row.white_id;
+          // Gunakan row.white / row.black (sesuai nama kolom di Supabase)
+          var wId = row.white || row.white_id;
+          var bId = row.black || row.black_id;
+          var my = wId === profile.id ? 'w' : 'b';
+          var oid = my === 'w' ? bId : wId;
           if (!oid) {
-            // Lawan belum masuk, lanjutkan polling setiap 2 detik
             alive = true;
             timer = setInterval(attempt, 2000);
             return;
@@ -2672,7 +2673,7 @@ window.VC = (function () {
   }
   function onlineBoot(row) {
     G.srvIdx = 0;
-    G.skew = Date.now() - Date.parse(row.updated_at);
+    G.skew = Date.now() - Date.parse(row.updated_at || row.created_at);
     G.srvRow = row;
     onlineApply(row);
     VC.watch(G.mid, function (r) { if (G && G.mid === r.id) onlineApply(r); });
@@ -2706,15 +2707,17 @@ window.VC = (function () {
     }
     G.srvIdx = Math.max(G.srvIdx, G.hist.length);
     var srvNow = Date.now() - G.skew, side = G.pos.turn;
-    var elapsed = mv.length >= 2 ? Math.max(0, srvNow - Date.parse(row.turn_at)) : 0;
-    G.clocks.w = row.w_ms - (side === 'w' ? elapsed : 0);
-    G.clocks.b = row.b_ms - (side === 'b' ? elapsed : 0);
+    var elapsed = mv.length >= 2 ? Math.max(0, srvNow - Date.parse(row.turn_at || row.updated_at || row.created_at)) : 0;
+    if (typeof row.w_ms === 'number') G.clocks.w = row.w_ms - (side === 'w' ? elapsed : 0);
+    if (typeof row.b_ms === 'number') G.clocks.b = row.b_ms - (side === 'b' ? elapsed : 0);
     G.last = Date.now();
     renderClocks();
-    if (row.draw_by && row.draw_by !== G.you && !G.drawShown && !G.over) {
+    var drawBy = row.draw_by || row.draw_offer_by;
+    if (drawBy && drawBy !== G.you && drawBy !== profile.id && !G.drawShown && !G.over) {
       G.drawShown = true;
+      var dName = G.names[drawBy] || G.names[G.you === 'w' ? 'b' : 'w'];
       openSheet(
-        '<h3>Tawaran remis</h3><p class="sub">' + esc(G.names[row.draw_by]) + ' menawarkan remis.</p><div class="btns"><div class="row2"><button class="btn ghost" data-a="no">Tolak</button><button class="btn" data-a="ok">Terima</button></div></div>',
+        '<h3>Tawaran remis</h3><p class="sub">' + esc(dName) + ' menawarkan remis.</p><div class="btns"><div class="row2"><button class="btn ghost" data-a="no">Tolak</button><button class="btn" data-a="ok">Terima</button></div></div>',
         {
           bind: function (rt) {
             rt.querySelector('[data-a="ok"]').onclick = function () {
@@ -2730,7 +2733,7 @@ window.VC = (function () {
         }
       );
     }
-    if (!row.draw_by) G.drawShown = false;
+    if (!drawBy) G.drawShown = false;
     if (row.status === 'done' && !G.over) {
       pvpStop();
       G.srvDone = true;
