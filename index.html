@@ -6,6 +6,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<!-- Rive Runtime dari CDN untuk animasi sapaan pelatih (.riv) -->
+<script src="https://unpkg.com/@rive-app/canvas@2.17.3"></script>
 <style>
 :root {
   --bg: #262421;
@@ -71,9 +73,12 @@ svg { display: block; }
 /* header layar dalam */
 .hdr { display: flex; align-items: center; gap: 8px; padding-top: 14px; padding-bottom: 10px; min-height: 64px; }
 .hdr h2 { flex: 1; font-size: 24px; font-weight: 900; text-align: center; }
-.back { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--ink-2); }
+.back { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--ink-2); flex: none; }
 .back svg { width: 28px; height: 28px; }
-.sp { width: 44px; }
+.sp { width: 44px; flex: none; }
+.mute-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--ink-2); flex: none; }
+.mute-btn.muted { color: #ff8a80; }
+.mute-btn svg { width: 24px; height: 24px; }
 
 /* layar awal */
 #s-welcome .top { display: flex; justify-content: flex-end; padding-top: 18px; }
@@ -173,7 +178,7 @@ svg { display: block; }
 .co.f { bottom: 3px; right: 4px; }
 .sq.l .co { color: var(--sq-d); }
 .sq.d .co { color: var(--sq-l); }
-.pc { position: relative; width: 96%; height: 96%; pointer-events: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.pc { position: relative; width: 96%; height: 96%; pointer-events: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; object-fit: contain; display: block; }
 .pc.w { fill: #fff; stroke: #3a3a3a; color: #3a3a3a; }
 .pc.b { fill: #4d4d4d; stroke: #252525; color: #8c8c8c; }
 .status { text-align: center; font-size: 15px; font-weight: 800; color: var(--ink-2); min-height: 24px; padding-top: 4px; }
@@ -241,7 +246,8 @@ svg { display: block; }
 .btitle { flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 24px; font-weight: 900; }
 .btitle svg { width: 40px; height: 40px; }
 .bhero { display: flex; align-items: flex-end; margin-top: 4px; }
-.bhav { width: 138px; height: 138px; flex: none; margin-left: -4px; }
+.bhav { width: 138px; height: 138px; flex: none; margin-left: -4px; position: relative; }
+.bhav canvas { width: 100%; height: 100%; display: block; border-radius: 14px; background: transparent; }
 .bubble { position: relative; flex: 1; margin: 0 0 26px 14px; padding: 18px 16px; background: #fff; color: #262421; border-radius: 16px; font-size: 17px; font-weight: 800; line-height: 1.35; }
 .bubble::before { content: ''; position: absolute; left: -11px; bottom: 26px; border: 12px solid transparent; border-left: 0; border-right-color: #fff; }
 .bname { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; }
@@ -277,7 +283,13 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 .cb .q { font-size: 32px; font-weight: 900; color: #262421; line-height: 1; margin-right: 8px; }
 .cb.cb-b { background: #3b3935; }
 
-/* ===== Layar Pilih Pelatih & Bermain vs Pelatih ===== */
+/* ===== Layar Pilih Pelatih & Sapaan Rive ===== */
+.cstage { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0 6px; }
+.cstage-av { width: 196px; height: 196px; position: relative; border-radius: 18px; overflow: hidden; background: #2d2b28; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.cstage-av canvas { width: 100%; height: 100%; display: block; }
+.cstage-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cstage-bubble { width: 100%; position: relative; padding: 14px 16px; background: #fff; color: #262421; border-radius: 16px; font-size: 16px; font-weight: 800; line-height: 1.38; text-align: center; min-height: 54px; }
+.cstage-bubble::before { content: ''; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); border: 10px solid transparent; border-top: 0; border-bottom-color: #fff; }
 .cgrid-coaches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .ccard { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .ccard-img { position: relative; width: 100%; aspect-ratio: 1; border-radius: 12px; background: #34312d; border: 3px solid transparent; overflow: hidden; }
@@ -298,7 +310,7 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 .cpop-feat { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 800; color: var(--ink); line-height: 1.3; }
 .cpop-feat svg { width: 26px; height: 26px; flex: none; color: var(--ink-2); }
 
-/* Layar Bermain vs Pelatih (foto ke-2) */
+/* Layar Bermain vs Pelatih */
 .vsc-mini-board { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; border-radius: 6px; overflow: hidden; margin-top: 4px; opacity: .9; }
 .vsc-mini-board .sq { aspect-ratio: 1; }
 .vsc-panel { background: #312f2b; border-radius: 18px 18px 0 0; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 16px max(16px, env(safe-area-inset-right, 0px)); margin-top: -12px; position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -534,6 +546,47 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 .rp-ctrls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 0 14px; }
 .rp-ctrls button { background: var(--card); border-radius: 12px; padding: 12px 0; text-align: center; font-size: 20px; font-weight: 900; }
 .rp-ctrls button:active { background: var(--card-2); }
+
+/* ===== Layar Hasil ===== */
+.res-wrap{position:relative;flex:none;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.res-bg{position:absolute;top:0;left:0;right:0;aspect-ratio:5/4;background:conic-gradient(#eeeed2 25%,#769656 0 50%,#eeeed2 0 75%,#769656 0) 0 0/40% 50%;pointer-events:none}
+.res-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(38,36,33,0),rgba(38,36,33,.6) 55%,var(--bg))}
+.res-in{position:relative}
+.res-top{display:flex;justify-content:space-between;padding-top:14px}
+.res-ic{width:48px;height:48px;display:grid;place-items:center;color:#fff}
+.res-ic svg{width:30px;height:30px}
+.res-title{text-align:center;font-size:min(52px,11.5vw);font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.4);margin-top:4px}
+.res-sub{text-align:center;font-size:21px;font-weight:800;margin-top:10px}
+.res-vs{display:flex;align-items:flex-start;gap:8px;margin-top:26px}
+.res-pl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.res-av{width:112px;height:112px;border-radius:20px;border:5px solid #5a5750;background:#e6e5e1;overflow:hidden;display:grid;place-items:center}
+.res-av.win{border-color:var(--green)}.res-av.lose{border-color:#000}
+.res-av img{width:100%;height:100%;object-fit:cover;display:block}
+.res-av .ltr{width:100%;height:100%;display:grid;place-items:center;background:#5d8a33;color:#fff;font-size:52px;font-weight:900}
+.res-pawn{width:80%;height:80%;fill:#a9a9a7;stroke:#8c8c8a;stroke-width:3;stroke-linejoin:round;color:#8c8c8a}
+.res-vt{margin-top:30px;font-size:44px;font-weight:900;font-style:italic;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.res-nm{max-width:100%;font-size:19px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res-btns{display:flex;gap:12px;margin-top:22px}
+.res-btns button{flex:1;padding:20px 8px;border-radius:16px;background:#3a3834;font-size:20px;font-weight:900;text-align:center;box-shadow:0 4px 0 #2a2825}
+.res-btns button:active{transform:translateY(2px);box-shadow:0 2px 0 #2a2825}
+.res-rt{text-align:center;margin-top:26px}
+.res-rt svg.tm{width:52px;height:52px;margin:0 auto}
+.res-rt b{display:block;font-size:56px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.res-rt b i{font-style:normal;font-size:24px;margin-left:8px}
+.res-rt b i.up{color:var(--green)}.res-rt b i.dn{color:#ff8a80}
+.res-rt p{color:var(--ink-2);font-size:22px;font-weight:800}
+.res-rt .hint{font-size:14px;margin-top:4px}
+.res-coach{margin-top:26px}
+.res-coach .bubble{font-size:19px}
+.res-st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.res-st>div{background:#2d2b28;border-radius:16px;padding:14px 4px;text-align:center}
+.res-st .rw{display:flex;align-items:center;justify-content:center;gap:10px;font-size:34px;font-weight:900}
+.res-st .ci{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:24px;font-weight:900}
+.res-st .ci svg{width:22px;height:22px}
+.res-st span.lb{display:block;margin-top:4px;font-size:20px;font-weight:900}
+.res-rev:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px}
+.res-rev .ci{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.res-rev .ci svg{width:26px;height:26px}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -602,16 +655,17 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
     </form>
   </section>
 
-  <!-- 2b. Pilih Pelatih Anda -->
+  <!-- 2b. Pilih Pelatih Anda (dengan Rive .riv & Lip-sync Viseme) -->
   <section class="screen" id="s-coach" hidden>
     <header class="hdr g">
       <button class="back" id="chBack" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <h2>Pilih Pelatih Anda</h2><span class="sp"></span>
+      <h2>Pilih Pelatih Anda</h2>
+      <button class="mute-btn" data-mute aria-label="Suara"><svg viewBox="0 0 24 24" fill="currentColor"></svg></button>
     </header>
     <div class="bscroll g" id="coachScroll">
-      <div class="bhero">
-        <div class="bhav" id="chAv"></div>
-        <div class="bubble" id="chMsg"></div>
+      <div class="cstage">
+        <div class="cstage-av" id="chAv"></div>
+        <div class="cstage-bubble" id="chMsg"></div>
       </div>
       <div class="cgrid-coaches" id="coachGrid"></div>
     </div>
@@ -623,7 +677,11 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
   <!-- 3. beranda -->
   <section class="screen" id="s-home" hidden>
     <header class="home-top g">
-      <span class="logo sm"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#p-p"/></svg>ViChess</span><button class="avwrap" id="hAvatarBtn" aria-label="Profil"><span class="av" id="hAvatar">T</span></button>
+      <span class="logo sm"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#p-p"/></svg>ViChess</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="mute-btn" data-mute aria-label="Suara"><svg viewBox="0 0 24 24" fill="currentColor"></svg></button>
+        <button class="avwrap" id="hAvatarBtn" aria-label="Profil"><span class="av" id="hAvatar">T</span></button>
+      </div>
     </header>
     <div class="scroll g">
       <button class="hero2" id="heroCard" aria-label="Profil"></button>
@@ -689,7 +747,8 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
           <span>Lawan Bot</span>
         </button>
         <button class="opt c" id="ngCoach">
-          <img class="opt-av" id="ngCoachAv" src="https://vichess-assets.visora.my.id/coaches_avatars/David.png" alt="Pelatih">
+          <!-- Path diubah ke coaches_icons via JS CONFIG -->
+          <img class="opt-av" id="ngCoachAv" src="https://vichess-assets.visora.my.id/coaches_icons/David.png" alt="Pelatih">
           <span>Lawan Pelatih</span>
         </button>
       </div>
@@ -761,7 +820,8 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
   <section class="screen sc" id="s-game" hidden>
     <header class="hdr g">
       <button class="back" id="gBack" aria-label="Keluar dari permainan"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="ttl"><b>Cepat · 10 mnt</b><span id="gKind">Dinilai</span></div><span class="sp"></span>
+      <div class="ttl"><b>Cepat · 10 mnt</b><span id="gKind">Dinilai</span></div>
+      <button class="mute-btn" data-mute aria-label="Suara"><svg viewBox="0 0 24 24" fill="currentColor"></svg></button>
     </header>
     <div class="pbar g"><span class="av sm" id="tAv">B</span><div class="pi"><div class="pname" id="tName"></div><div class="pelo" id="tElo"></div></div><div class="clock" id="tClock">10:00</div></div>
     <div class="bw g"><div class="board" id="board" role="grid" aria-label="Papan catur"></div></div>
@@ -812,7 +872,8 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
   <section class="screen" id="s-review" hidden>
     <header class="hdr sbar g">
       <button class="back" id="rvBack" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <h2>Ulasan Permainan</h2><span class="sp"></span>
+      <h2>Ulasan Permainan</h2>
+      <button class="mute-btn" data-mute aria-label="Suara"><svg viewBox="0 0 24 24" fill="currentColor"></svg></button>
     </header>
     <div class="rv-graph" id="rvGraph"></div>
     <div class="rv-scroll g" id="rvBody"></div>
@@ -829,7 +890,8 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
   <section class="screen sc" id="s-revplay" hidden>
     <header class="hdr sbar g">
       <button class="back" id="rpBack" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="ttl"><b>Ulasan Langkah</b><span id="rpSub">-</span></div><span class="sp"></span>
+      <div class="ttl"><b>Ulasan Langkah</b><span id="rpSub">-</span></div>
+      <button class="mute-btn" data-mute aria-label="Suara"><svg viewBox="0 0 24 24" fill="currentColor"></svg></button>
     </header>
     <div class="g">
       <div class="rp-note" id="rpNote"><span class="rv-ic" style="background:#81b64c">★</span><div><b>Posisi awal</b><span>Tekan tombol &gt; untuk memulai ulasan.</span></div></div>
@@ -843,6 +905,26 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
         <button id="rpLast" aria-label="Akhir">&gt;|</button>
       </div>
     </div>
+  </section>
+
+  <!-- 14. Layar Hasil -->
+  <section class="screen sc" id="s-result" hidden>
+   <div class="res-wrap"><div class="res-bg"></div>
+    <div class="res-in g">
+     <div class="res-top">
+      <button class="res-ic" id="resShare" aria-label="Bagikan"><svg viewBox="0 0 24 24"><path d="M8.6 10.6l6.8-3.9M8.6 13.4l6.8 3.9" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="18" cy="5.5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="18.5" r="3" fill="currentColor"/></svg></button>
+      <button class="res-ic" id="resClose" aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+     </div>
+     <h1 class="res-title" id="resTitle"></h1>
+     <p class="res-sub" id="resSub"></p>
+     <div class="res-vs" id="resVs"></div>
+     <div class="res-btns"><button id="resAgain">Tanding Lagi</button><button id="resNew">Baru 10 mnt</button></div>
+     <div class="res-rt" id="resRt"></div>
+     <div class="bhero res-coach"><div class="bhav" id="resCoachAv"></div><div class="bubble" id="resCoachMsg"></div></div>
+     <div class="res-st" id="resSt"></div>
+     <button class="btn big res-rev" id="resReview"><span class="ci"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z" fill="#81b64c"/></svg></span>Ulasan Permainan</button>
+    </div>
+   </div>
   </section>
 </div>
 
@@ -1124,18 +1206,6 @@ function insufficient(b) {
   return minors.every(function (m) { return m.t === 'b' && m.c === minors[0].c; });
 }
 
-function hasMating(b, color) {
-  var minors = 0, i, p, t;
-  for (i = 0; i < 64; i++) {
-    p = b[i];
-    if (!p || (isW(p) ? 'w' : 'b') !== color) continue;
-    t = p.toLowerCase();
-    if (t === 'p' || t === 'r' || t === 'q') return true;
-    if (t === 'b' || t === 'n') minors++;
-  }
-  return minors >= 2;
-}
-
 function gameStatus(pos, keys) {
   var moves = legalMoves(pos);
   if (!moves.length) {
@@ -1363,17 +1433,160 @@ window.VC = (function () {
 <script>
 (function () {
   'use strict';
+
+  /* =====================================================================
+     CONFIG — Semua URL, path aset, nama file suara, dan konstanta Rive
+     ===================================================================== */
+  var CONFIG = {
+    baseUrl: 'https://vichess-assets.visora.my.id',
+    paths: {
+      botsAvatars: '/bots_avatars/',
+      coachesAvatars: '/coaches_avatars/',
+      coachesIcons: '/coaches_icons/',          // dipakai di tombol "Lawan Pelatih"
+      coachesGreetings: '/coaches_greetings/',  // file .riv sapaan pelatih
+      rawPieces: '/raw/'                        // set bidak default SVG
+    },
+    sounds: {
+      inGameBase: '/sounds/in_game/',
+      brilliant: '/sounds/matches_review/brilliant.mp3',
+      // Nama file suara in_game (mudah diubah jika nama di server berbeda)
+      files: {
+        move_self: 'move-self.mp3', // sesuai folder aset (pakai strip)
+        move_opponent: 'move_opponent.mp3',
+        crm_capture: 'crm_capture.mp3',
+        castle: 'castle.mp3',
+        move_check: 'move_check.mp3',
+        promote: 'promote.mp3',
+        game_end: 'game_end.mp3',
+        illegal: 'illegal.mp3',
+        warn60: 'event-warning-60s.mp3',
+        warn10: 'tenseconds.mp3'
+      }
+    },
+    rive: {
+      // Daftar pelatih yang sudah mendukung animasi .riv (huruf kecil)
+      supported: ['levy', 'magnus', 'hikaru', 'mittens'],
+      // Nama State Machine & Input default (bisa disesuaikan dengan file .riv Anda)
+      // Kode akan mencoba mendeteksi otomatis jika nama ini tidak ditemukan.
+      stateMachineName: 'State Machine 1',
+      visemeInputName: 'viseme'
+    }
+  };
+
   var $ = function (id) { return document.getElementById(id); };
   var profile = null, guest = false, G = null;
+  var PROV = 5;
 
-  /* ---------- daftar pelatih (coaches_avatars) ---------- */
-  var COACH_AVURL = 'https://vichess-assets.visora.my.id/coaches_avatars/';
+  /* ---------- Manajer Audio (Preload, Autoplay Unlock, Mute) ---------- */
+  var MUTE_KEY = 'vichess.muted.v1';
+  var isMuted = lsGet(MUTE_KEY) === '1';
+  var audioUnlocked = false;
+  var SFX = {};
+  var brilliantPlayedIds = {};
+
+  function soundUrl(key) {
+    if (key === 'brilliant') return CONFIG.baseUrl + CONFIG.sounds.brilliant;
+    var f = CONFIG.sounds.files[key];
+    return f ? (CONFIG.baseUrl + CONFIG.sounds.inGameBase + f) : '';
+  }
+  function preloadAllSounds() {
+    var keys = Object.keys(CONFIG.sounds.files).concat(['brilliant']);
+    keys.forEach(function (k) {
+      try {
+        var a = new Audio();
+        a.preload = 'auto';
+        a.src = soundUrl(k);
+        a.onerror = function () {}; // abaikan jika file gagal dimuat
+        SFX[k] = a;
+      } catch (e) {}
+    });
+  }
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+    } catch (e) {}
+  }
+  document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+  document.addEventListener('keydown', unlockAudio, { once: true, passive: true });
+
+  function playSfx(key) {
+    if (isMuted) return;
+    var base = SFX[key];
+    if (!base) return;
+    try {
+      // cloneNode agar dua suara singkat tidak saling memotong
+      var a = base.cloneNode(true);
+      a.volume = 1;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  // Prioritas 1 langkah = 1 suara:
+  // game_end > move_check > promote > castle > crm_capture > move_self / move_opponent
+  function playMoveSound(m, san, isSelf) {
+    if (san && san.indexOf('#') >= 0) { playSfx('game_end'); return; }
+    if (san && san.indexOf('+') >= 0) { playSfx('move_check'); return; }
+    if (m && m.promo) { playSfx('promote'); return; }
+    if (m && (m.flag === 'K' || m.flag === 'Q')) { playSfx('castle'); return; }
+    if (m && m.cap) { playSfx('crm_capture'); return; }
+    playSfx(isSelf ? 'move_self' : 'move_opponent');
+  }
+  function updateMuteIcons() {
+    var path = isMuted
+      ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
+      : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+    document.querySelectorAll('[data-mute]').forEach(function (b) {
+      b.classList.toggle('muted', isMuted);
+      b.setAttribute('aria-label', isMuted ? 'Aktifkan suara' : 'Bisukan suara');
+      var s = b.querySelector('svg');
+      if (s) s.innerHTML = path;
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var mb = e.target.closest ? e.target.closest('[data-mute]') : null;
+    if (!mb) return;
+    isMuted = !isMuted;
+    lsSet(MUTE_KEY, isMuted ? '1' : '0');
+    updateMuteIcons();
+    if (isMuted) stopCoachGreeting();
+  });
+
+  /* ---------- Daftar Pelatih + Data Rive & Viseme ---------- */
   var COACHES = [
     { id: 'david', name: 'David', file: 'David.png', say: 'Selamat datang! Ayo kita bermain sembari saya mengajari Anda strategi. Jika sudah siap, pilih warna dan kita mulai.' },
-    { id: 'magnus', name: 'Magnus', file: 'Magnus.png', say: 'Halo! Aku Magnus. Mari kita asah pemahaman posisional dan permainan akhirmu!' },
-    { id: 'hikaru', name: 'Hikaru', file: 'Hikaru.png', say: 'Yo! Hikaru di sini. Siap main cepat, taktis, dan penuh energi?' },
+    {
+      id: 'magnus', name: 'Magnus', file: 'Magnus.png',
+      say: "Now’s your chance to tell people Magnus Carlsen is your chess coach.",
+      rive: true,
+      vo: 'https://text-and-audio.chess.com/prod/released/Magnus_coach/en-US/3800c857c7898c2a98cb73c2bc5847fe828a0124b8472c6a571fccc79cb11a1f.mp3',
+      visemes: [[9,0],[3,80],[5,170],[2,240],[3,380],[2,660],[3,800],[1,940],[2,1020],[1,1120],[2,1240],[1,1430],[3,1530],[4,1790],[3,1980],[2,2030],[3,2210],[2,2520],[6,2650],[2,2790],[3,2860],[5,3000],[6,3210],[9,3560]]
+    },
+    {
+      id: 'hikaru', name: 'Hikaru', file: 'Hikaru.png',
+      say: "Hi, I’m 5-time US Champion Hikaru Nakamura. Ready to learn some chess?",
+      rive: true,
+      vo: CONFIG.baseUrl + '/sounds/coaches/Hikaru-1_voice.mp3',
+      visemes: [[9,0],[3,120],[2,210],[3,280],[6,420],[3,490],[1,700],[6,780],[3,890],[2,960],[3,1100],[1,1170],[2,1250],[4,1510],[2,1720],[3,1790],[4,1860],[2,1930],[1,2070],[5,2160],[2,2430],[6,2570],[5,2780],[3,2920],[2,2990],[1,3060],[2,3150],[4,3210],[2,3330],[9,3610]]
+    },
+    {
+      id: 'mittens', name: 'Mittens', file: 'Mittens.png',
+      say: "I must guide you on your chess journey. Do not click away again.",
+      rive: true,
+      vo: CONFIG.baseUrl + '/sounds/coaches/Mittens-3_voice.mp3',
+      visemes: [[9,0],[3,60],[2,100],[1,140],[3,220],[2,290],[1,350],[5,430],[2,590],[6,660],[5,1080],[3,1150],[5,1220],[2,1360],[3,1570],[2,1640],[5,1780],[2,1990],[9,2200],[2,3020],[5,3110],[6,3320],[2,3390],[8,3530],[3,3600],[6,3810],[3,3880],[2,3950],[3,4020],[9,4370]]
+    },
+    {
+      id: 'levy', name: 'Levy', file: 'Levy.png',
+      // Teks, viseme, dan VO belum tersedia -> struktur disiapkan kosong, .riv tetap tampil tanpa suara
+      say: '',
+      rive: true,
+      vo: '',
+      visemes: []
+    },
     { id: 'vishy', name: 'Vishy', file: 'Vishy.png', say: 'Salam! Aku Vishy. Kita akan belajar membaca pola taktik dengan tenang dan akurat.' },
-    { id: 'levy', name: 'Levy', file: 'Levy.png', say: 'Halo semuanya! Levy siap membantumu keluar dari kesalahan pembukaan dan mulai menang!' },
     { id: 'anna', name: 'Anna', file: 'Anna.png', say: 'Hai! Aku Anna. Belajar catur itu seru, ayo kita latihan langkah terbaik bersama!' },
     { id: 'judit', name: 'Judit', file: 'Judit.png', say: 'Halo! Aku Judit. Aku suka permainan menyerang — siap mencari taktik brilian?' },
     { id: 'tania', name: 'Tania', file: 'Tania.png', say: 'Hai! Tania di sini. Mari kita analisis setiap langkahmu dan tingkatkan permainanmu!' },
@@ -1401,13 +1614,105 @@ window.VC = (function () {
   var vscLvId = 'pemula';
   var vscCol = 'w';
 
+  /* Controller Rive + Sinkronisasi Bibir (Viseme) */
+  var activeRive = null, activeVo = null, lipRaf = 0;
+
+  function stopCoachGreeting() {
+    if (lipRaf) { cancelAnimationFrame(lipRaf); lipRaf = 0; }
+    if (activeVo) { try { activeVo.pause(); activeVo.src = ''; } catch (e) {} activeVo = null; }
+    if (activeRive) { try { activeRive.cleanup(); } catch (e) {} activeRive = null; }
+  }
+
   function coachById(id) { return COACHES.filter(function (c) { return c.id === id; })[0] || COACHES[0]; }
-  function coachImgUrl(c) { return COACH_AVURL + encodeURIComponent(c.file); }
+  function coachImgUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesAvatars + encodeURIComponent(c.file); }
+  function coachIconUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesIcons + encodeURIComponent(c.file); }
+  function coachRivUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesGreetings + 'coach_' + c.id.toLowerCase() + '_greeting.riv'; }
+
   function syncCoachUI() {
     var c = coachById(coachSelId);
     var av = $('ngCoachAv');
-    if (av) { av.src = coachImgUrl(c); av.alt = c.name; }
+    if (av) {
+      // Tombol "Lawan Pelatih" menggunakan coaches_icons
+      av.src = coachIconUrl(c);
+      av.alt = c.name;
+    }
   }
+
+  function playCoachRive(coach, container) {
+    stopCoachGreeting();
+    var fallback = function () {
+      container.innerHTML = '<img src="' + coachImgUrl(coach) + '" alt="' + esc(coach.name) + '">';
+    };
+    var useRive = coach.rive && CONFIG.rive.supported.indexOf(coach.id.toLowerCase()) >= 0 && window.rive && window.rive.Rive;
+    if (!useRive) { fallback(); return; }
+
+    var canvas = document.createElement('canvas');
+    canvas.width = 392; canvas.height = 392;
+    container.innerHTML = '';
+    container.appendChild(canvas);
+
+    var visemeInput = null;
+    try {
+      activeRive = new window.rive.Rive({
+        src: coachRivUrl(coach),
+        canvas: canvas,
+        autoplay: true,
+        stateMachines: CONFIG.rive.stateMachineName, // sesuaikan jika berbeda di file .riv
+        onLoad: function () {
+          try {
+            activeRive.resizeDrawingSurfaceToCanvas();
+            // Deteksi otomatis nama State Machine & Input viseme jika default tidak cocok
+            var smName = CONFIG.rive.stateMachineName;
+            var inputs = activeRive.stateMachineInputs(smName) || [];
+            if (!inputs.length && activeRive.stateMachineNames && activeRive.stateMachineNames.length) {
+              smName = activeRive.stateMachineNames[0];
+              inputs = activeRive.stateMachineInputs(smName) || [];
+            }
+            var target = CONFIG.rive.visemeInputName.toLowerCase();
+            visemeInput = inputs.filter(function (i) { return i.name.toLowerCase() === target; })[0]
+              || inputs.filter(function (i) { return /viseme|mouth|lip/.test(i.name.toLowerCase()); })[0]
+              || inputs[0] || null;
+          } catch (e) {}
+          startCoachVo(coach, function (vid) {
+            if (visemeInput) { try { visemeInput.value = vid; } catch (e) {} }
+          });
+        },
+        onLoadError: function () {
+          stopCoachGreeting();
+          fallback();
+        }
+      });
+    } catch (e) {
+      fallback();
+    }
+  }
+
+  function startCoachVo(coach, onViseme) {
+    if (!coach.vo || !coach.visemes || !coach.visemes.length || isMuted) return;
+    try {
+      var audio = new Audio(coach.vo);
+      activeVo = audio;
+      audio.onplay = function () {
+        var list = coach.visemes, lastId = -1;
+        function tickLip() {
+          if (!activeVo || activeVo.paused || activeVo.ended) return;
+          var ms = activeVo.currentTime * 1000;
+          var cur = 9; // idle/tertutup
+          for (var i = 0; i < list.length; i++) {
+            if (list[i][1] <= ms) cur = list[i][0]; else break;
+          }
+          if (cur !== lastId) { lastId = cur; onViseme(cur); }
+          lipRaf = requestAnimationFrame(tickLip);
+        }
+        lipRaf = requestAnimationFrame(tickLip);
+      };
+      audio.onended = function () { onViseme(9); };
+      audio.onerror = function () {}; // abaikan jika audio gagal dimuat
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
   function openCoachScreen(from) {
     coachReturn = from || 'home';
     renderCoachScreen();
@@ -1415,8 +1720,9 @@ window.VC = (function () {
   }
   function renderCoachScreen() {
     var cur = coachById(coachSelId);
-    $('chAv').innerHTML = '<img class="avsvg" src="' + coachImgUrl(cur) + '" alt="' + esc(cur.name) + '">';
-    $('chMsg').textContent = cur.say;
+    $('chMsg').textContent = cur.say || (cur.name + ' (sapaan segera hadir)');
+    $('chMsg').hidden = !cur.say;
+    playCoachRive(cur, $('chAv'));
     $('coachGrid').innerHTML = COACHES.map(function (c) {
       return '<button class="ccard' + (c.id === coachSelId ? ' on' : '') + '" data-cid="' + c.id + '">' +
         '<div class="ccard-img"><img src="' + coachImgUrl(c) + '" alt="' + esc(c.name) + '" loading="lazy"></div>' +
@@ -1429,9 +1735,10 @@ window.VC = (function () {
       };
     });
   }
-  $('chBack').onclick = function () { show(coachReturn === 'settings' ? 'settings' : 'home'); };
+  $('chBack').onclick = function () { stopCoachGreeting(); show(coachReturn === 'settings' ? 'settings' : 'home'); };
   $('chSaveBtn').onclick = function () {
-    lsSet(COACH_KEY, coachSelId);
+    stopCoachGreeting();
+    lsSet(coachKey(), coachSelId);
     syncCoachUI();
     toast('Pelatih dipilih: ' + coachById(coachSelId).name);
     show(coachReturn === 'settings' ? 'settings' : coachReturn === 'vscoach' ? 'vscoach' : 'home');
@@ -1452,9 +1759,9 @@ window.VC = (function () {
   function renderVsCoach() {
     var c = coachById(coachSelId);
     var url = coachImgUrl(c);
-    $('vscHdrAv').src = url;
+    $('vscHdrAv').src = coachIconUrl(c);
     $('vscAv').innerHTML = '<img class="avsvg" src="' + url + '" alt="' + esc(c.name) + '">';
-    $('vscMsg').textContent = c.say;
+    $('vscMsg').textContent = c.say || ('Halo, aku ' + c.name + '!');
 
     /* Papan mini pratinjau */
     var mb = fromFEN(START_FEN).board, h = '', r, f, p;
@@ -1528,6 +1835,11 @@ window.VC = (function () {
     B('rafi', 'Rafi', 1400, 'lanjutan', 'Aku Rafi. Aku sudah berpengalaman.', 3, 0, 0, 2, {}),
     B('zahra', 'Zahra', 1500, 'lanjutan', 'Zahra di sini. Bersiaplah menghadapi taktikku.', 3, 0, 0, 4, {}),
     ext(B('turk', 'Turk', 1600, 'lanjutan', 'Aku Turk, sang automaton catur. Mari bermain.', 3, 0, 0, 6, {}), { file: 'Turk', flag: '🇹🇷', norate: true }),
+    // BOT BARU
+    { id: 'fischer', name: 'Robert James Fischer', file: 'Bobby', elo: 2785, cat: 'master', engine: 'sf', sfElo: 2785, flag: '🇺🇸', sub: 'Grandmaster · mesin dibatasi',
+      say: 'Aku percaya pada langkah yang bagus. Ayo bermain!' },
+    { id: 'volen', name: 'Volen Dyulgerov', file: 'Witty', elo: 2100, cat: 'lanjutan', engine: 'sf', sfElo: 2100, flag: '🇧🇬', sub: 'Master · mesin dibatasi',
+      say: 'Siap menghadapi gaya bermain yang unik dan penuh kejutan?' },
     { id: 'hikaru', name: 'Hikaru', file: 'Hikaru', elo: 2800, cat: 'master', engine: 'sf', sfElo: 2800, flag: '🇺🇸', sub: 'Grandmaster · mesin dibatasi',
       say: 'Hikaru di sini. Cepat dan tajam, siap?' },
     { id: 'magnus', name: 'Magnus Carlsen', file: 'Magnus_Carlsen', elo: 2850, cat: 'master', engine: 'sf', sfElo: 2850, flag: '🇳🇴', sub: 'Grandmaster · mesin dibatasi',
@@ -1538,7 +1850,7 @@ window.VC = (function () {
   var LV = BOTS.filter(function (b) { return b.engine !== 'sf' && !b.norate; });
 
   /* ---------- avatar bot & mahkota ---------- */
-  var AVURL = 'https://vichess-assets.visora.my.id/bots_avatars/';
+  var AVURL = CONFIG.baseUrl + CONFIG.paths.botsAvatars;
   function avatarSvg(b) {
     if (b && b.coachUrl) return '<img class="avsvg" src="' + b.coachUrl + '" alt="' + esc(b.name) + '" draggable="false">';
     return '<img class="avsvg" src="' + AVURL + encodeURIComponent(b.file || b.name) + '.png" alt="' + esc(b.name) + '" draggable="false">';
@@ -1635,21 +1947,32 @@ window.VC = (function () {
   function initial(n) { return (n || '?').trim().charAt(0).toUpperCase() || '?'; }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
   function saveProfile() { if (guest || !profile || !VC.ok()) return; VC.saveCrowns(profile.crowns || {}); }
   function avInner(p) { return p && p.avatar ? '<img src="' + esc(p.avatar) + '" alt="">' : esc(initial(p ? p.name : '?')); }
-  function fmtElo(p, gamesBefore) { var g = gamesBefore === undefined ? p.games : gamesBefore; return p.elo + (g < 30 ? '?' : ''); }
+  function fmtElo(p, gamesBefore) { var g = gamesBefore === undefined ? p.games : gamesBefore; return p.elo + (g < PROV ? '?' : ''); }
   function newProfile(email, name) { return { email: email, name: name, elo: 800, games: 0, w: 0, d: 0, l: 0, crowns: {} }; }
   var toastT = null;
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, Math.max(2200, String(msg).length * 55));
   }
-  function pcSvg(ch) { return '<svg class="pc ' + (isW(ch) ? 'w' : 'b') + '" viewBox="0 0 100 100" aria-hidden="true"><use href="#p-' + ch.toLowerCase() + '"/></svg>'; }
+
+  /* Bidak Default dari /raw/color_piece_{warna}_{bidak}.svg */
+  var PIECE_NAMES = { p: 'pawn', r: 'rook', n: 'knight', b: 'bishop', q: 'queen', k: 'king' };
+  function pcSvg(ch) {
+    var w = isW(ch), t = ch.toLowerCase();
+    if (S.pcs === 'std') {
+      var color = w ? 'white' : 'black';
+      var url = CONFIG.baseUrl + CONFIG.paths.rawPieces + 'color_piece_' + color + '_' + PIECE_NAMES[t] + '.svg';
+      return '<img class="pc ' + (w ? 'w' : 'b') + '" src="' + url + '" alt="" draggable="false">';
+    }
+    return '<svg class="pc ' + (w ? 'w' : 'b') + '" viewBox="0 0 100 100" aria-hidden="true"><use href="#p-' + t + '"/></svg>';
+  }
 
   /* ---------- layar & lembar ---------- */
-  var SCREENS = ['welcome', 'email', 'coach', 'home', 'new', 'bot', 'vscoach', 'game', 'more', 'settings', 'splay', 'slive', 'corak', 'review', 'revplay'];
+  var SCREENS = ['welcome', 'email', 'coach', 'home', 'new', 'bot', 'vscoach', 'game', 'more', 'settings', 'splay', 'slive', 'corak', 'review', 'revplay', 'result'];
   function show(n) {
+    if (n !== 'coach') stopCoachGreeting();
     SCREENS.forEach(function (s) { $('s-' + s).hidden = (s !== n); });
     if (n === 'home') { renderHome(); renderNav('navHome', 'home'); }
     if (n === 'new') syncCoachUI();
@@ -1684,7 +2007,7 @@ window.VC = (function () {
   }
 
   /* ---------- masuk ---------- */
-  function enterHome() { show('home'); }
+  function enterHome() { loadCoach(); syncCoachUI(); show('home'); }
   var authMode = 'login';
   function setMode(m) {
     authMode = m;
@@ -1721,7 +2044,7 @@ window.VC = (function () {
       if (!go) return;
       return VC.getProfile().then(function (p) {
         guest = false; profile = p; $('inPass').value = '';
-        if (isSignup) openCoachScreen('home');
+        if (isSignup) { loadCoach(); openCoachScreen('home'); }
         else enterHome();
       });
     }).catch(function (ex) { err.textContent = VC.errText(ex); }).then(function () { btn.disabled = false; });
@@ -1744,7 +2067,7 @@ window.VC = (function () {
     openSheet(
       '<div class="ph"><span class="av lg">' + avInner(profile) + '</span><div><h3>' + chip(profile) + esc(profile.name) + '</h3><p class="muted">' + (guest ? 'Tamu · rating tidak disimpan' : esc(profile.email)) + '</p></div></div>' +
       '<div class="stats"><div><b>' + fmtElo(profile) + '</b><span>Elo Cepat</span></div><div><b>' + profile.games + '</b><span>Pertandingan</span></div><div><b>' + profile.w + '/' + profile.d + '/' + profile.l + '</b><span>Menang/Seri/Kalah</span></div></div>' +
-      '<p class="hint">Tanda ? hilang setelah 30 pertandingan. ' + (guest ? 'Masuk dengan akun agar rating tersimpan.' : 'Rating dihitung dan disimpan oleh server.') + '</p>' +
+      '<p class="hint">Tanda ? hilang setelah ' + PROV + ' pertandingan. ' + (guest ? 'Masuk dengan akun agar rating tersimpan.' : 'Rating dihitung dan disimpan oleh server.') + '</p>' +
       '<div class="btns">' + (guest ? '' : '<input type="file" id="picIn" accept="image/*" hidden><button class="btn ghost" data-a="pic">Ganti foto profil</button>') +
       '<button class="btn ghost" data-a="out">' + (guest ? 'Kembali ke awal' : 'Keluar') + '</button></div>',
       {
@@ -1794,15 +2117,6 @@ window.VC = (function () {
   })();
   function saveSet() { lsSet(SET_KEY, JSON.stringify(S)); }
   var AC = null;
-  function beep() {
-    try {
-      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      if (AC.state === 'suspended') AC.resume();
-      var o = AC.createOscillator(), g = AC.createGain();
-      o.type = 'sine'; o.frequency.value = 880; g.gain.value = 0.08;
-      o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.12);
-    } catch (e) {}
-  }
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
   /* ---------- navigasi bawah ---------- */
@@ -1889,14 +2203,14 @@ window.VC = (function () {
     edit: '<path d="M5 3h8v2.4H5.4v13.2h13.2V11H21v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm13.3.4l2.3 2.3-8.5 8.5-3.2.9.9-3.2z"/>',
     board: '<path d="M3 3h18v18H3zm3 3v3h3V6zm6 0v3h3V6zm-3 3v3h3V9zm6 0v3h3V9zM6 12v3h3v-3zm6 0v3h3v-3zm-3 3v3h3v-3zm6 0v3h3v-3z" fill-rule="evenodd"/>',
     pawn: '<circle cx="12" cy="6.5" r="3.6"/><path d="M9.2 11.5h5.6l-.9 1.8c1.8 1.6 2.9 3.4 3.2 5.2H6.9c.3-1.8 1.4-3.6 3.2-5.2zM6 19.5h12V22H6z"/>',
-    social: '<path d="M16 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM8.5 12a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM16 12.5c-3 0-6 1.6-6 4.5V20h12v-3c0-2.900-3-4.500-6-4.500zM8.500 13C5.500 13 2 14.300 2 17v3h6.500v-3c0-1.500.6-2.800 1.700-3.800A8 8 0 0 0 8.500 13z"/>',
+    social: '<path d="M16 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM8.5 12a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM16 12.5c-3 0-6 1.6-6 4.5V20h12v-3c0-2.9-3-4.5-6-4.5zM8.5 13C5.5 13 2 14.3 2 17v3h6.5v-3c0-1.5.6-2.8 1.7-3.8A8 8 0 0 0 8.5 13z"/>',
     learn: '<path d="M12 4L1 9l11 5 9-4.1V15h2V9z"/><path d="M5 12.5v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4l-7 3.2z"/>',
     puzzle: '<path d="M9 3h3v2a1.5 1.5 0 0 0 3 0V3h4v5h-2a1.5 1.5 0 0 0 0 3h2v5h-5v-2a1.5 1.5 0 0 0-3 0v2H5v-5h2a1.5 1.5 0 0 0 0-3H5V3z"/>',
-    scope: '<path d="M10.500 3a7.500 7.500 0 0 1 6 12l4.300 4.300-1.800 1.800-4.300-4.300A7.500 7.500 0 1 1 10.500 3zm0 2.500a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2.200l2.200 3.800h-4.400z" fill-rule="evenodd"/>',
-    bt: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-.9 4.300l4.400 3.700-2.400 2 2.400 2-4.400 3.700v-4.600l-2.600 2.200-1-1.200L10.600 12 7.500 9.100l1-1.200 2.600 2.200z" fill-rule="evenodd"/>',
-    star: '<path d="M12 2l3 6.900 7.500.7-5.700 5 1.700 7.400L12 18.100 5.500 22l1.700-7.400-5.700-5 7.500-.7z"/>',
-    lang: '<path d="M3 4h9v2H9.500c-.5 2-1.500 3.800-2.800 5.300l2.100 1.800-1.100 1.500-2.200-1.900-2.400 2-1.100-1.500 2.400-2C3.600 8.200 3 7.200 3 7h2.300c.3.600.7 1.200 1 1.700 1-1.100 1.600-2.400 1.900-3.700H3zM16 9l5 12h-2.200l-1.100-2.900h-4.300L12.300 21H10zm0 3.300L14.200 17h3.600z"/>',
-    out: '<path d="M4 3h8v2.500H6.500v13H12V21H4zm11.500 4l5 5-5 5-1.800-1.800 1.900-1.900H9.500v-2.600h6.100l-1.900-1.900z"/>'
+    scope: '<path d="M10.5 3a7.5 7.5 0 0 1 6 12l4.3 4.3-1.8 1.8-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2.2l2.2 3.8h-4.4z" fill-rule="evenodd"/>',
+    bt: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-.9 4.3l4.4 3.7-2.4 2 2.4 2-4.4 3.7v-4.6l-2.6 2.2-1-1.2L10.6 12 7.5 9.1l1-1.2 2.6 2.2z" fill-rule="evenodd"/>',
+    star: '<path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.1 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/>',
+    lang: '<path d="M3 4h9v2H9.5c-.5 2-1.5 3.8-2.8 5.3l2.1 1.8-1.1 1.5-2.2-1.9-2.4 2-1.1-1.5 2.4-2C3.6 8.2 3 7.2 3 7h2.3c.3.6.7 1.2 1 1.7 1-1.1 1.6-2.4 1.9-3.7H3zM16 9l5 12h-2.2l-1.1-2.9h-4.3L12.3 21H10zm0 3.3L14.2 17h3.6z"/>',
+    out: '<path d="M4 3h8v2.5H6.5v13H12V21H4zm11.5 4l5 5-5 5-1.8-1.8 1.9-1.9H9.5v-2.6h6.1l-1.9-1.9z"/>'
   };
   function sIcon(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + SI[k] + '</svg>'; }
   function renderSettings() {
@@ -1920,7 +2234,7 @@ window.VC = (function () {
     ];
     $('stList').innerHTML = items.map(function (it, i) {
       return '<button class="srow" data-i="' + i + '">' + sIcon(it[1]) + '<span>' + it[0] + '</span></button>';
-    }).join('') + '<div class="sver">ViChess beta v0.2</div>';
+    }).join('') + '<div class="sver">ViChess beta v0.3</div>';
     $('stList').querySelectorAll('[data-i]').forEach(function (b) { b.onclick = items[+b.dataset.i][2]; });
   }
   $('stBack').onclick = function () { show('more'); };
@@ -1938,8 +2252,8 @@ window.VC = (function () {
     $('spList').innerHTML =
       rowR('Rating tantangan masuk', 'c') + rowR('Tantangan Berating Terbuka', 'o') +
       '<button class="lrow" data-a="allow"><span class="lt">Izinkan Tantangan</span><span class="lv">' + labOf(ALLOW, S.allow) + '</span>' + CHEV + '</button>' +
-      '<button class="lrow" data-a="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v2h-2v1.100a8 8 0 1 1-2 0V4H9zm3 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-1 2h2v4h-2z" fill-rule="evenodd"/></svg><span class="lt">Permainan Langsung</span>' + CHEV + '</button>' +
-      '<button class="lrow" data-a="daily"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.200 5.600l1.400-1.400 2.800 2.800-1.400 1.400zM15.600 17l1.400-1.400 2.800 2.800-1.400 1.400zM4.200 18.400L7 15.600 8.400 17l-2.800 2.800zM15.600 7L17 5.600l2.800 2.800-1.400 1.400z"/></svg><span class="lt">Permainan Harian</span>' + CHEV + '</button>';
+      '<button class="lrow" data-a="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v2h-2v1.1a8 8 0 1 1-2 0V4H9zm3 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-1 2h2v4h-2z" fill-rule="evenodd"/></svg><span class="lt">Permainan Langsung</span>' + CHEV + '</button>' +
+      '<button class="lrow" data-a="daily"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4L7 15.6 8.4 17l-2.8 2.8zM15.6 7L17 5.6l2.8 2.8-1.4 1.4z"/></svg><span class="lt">Permainan Harian</span>' + CHEV + '</button>';
     var L = $('spList');
     L.querySelectorAll('[data-r]').forEach(function (b) {
       b.onclick = function () {
@@ -2007,16 +2321,6 @@ window.VC = (function () {
     document.documentElement.style.setProperty('--bg', bg[2]);
     document.documentElement.style.setProperty('--bg-deep', bg[3]);
   }
-  function tick() {
-    try {
-      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      if (AC.state === 'suspended') AC.resume();
-      var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
-      o.type = 'triangle'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.06);
-      g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.1);
-    } catch (e) {}
-  }
   var ckTab = 'board', ckBack = 'more';
   function openCorak(from) { ckBack = from; show('corak'); }
   $('ckBack').onclick = function () { show(ckBack); };
@@ -2039,7 +2343,10 @@ window.VC = (function () {
       }).join('') + '</div>';
     } else if (ckTab === 'pcs') {
       html = '<h5 class="csec">GAYA BIDAK</h5><div class="cgrid wide">' + PCS.map(function (x) {
-        return '<div>' + tile(x[0], S.pcs, '<span class="swp pcs-' + x[0] + '" style="--sq-l:#eeeed2;--sq-d:#769656"><i class="sq l">' + pcSvg('N') + '</i><i class="sq d">' + pcSvg('n') + '</i></span>', x[1]) + '<div class="cnm">' + x[1] + '</div></div>';
+        var oldP = S.pcs; S.pcs = x[0];
+        var inner = '<span class="swp pcs-' + x[0] + '" style="--sq-l:#eeeed2;--sq-d:#769656"><i class="sq l">' + pcSvg('N') + '</i><i class="sq d">' + pcSvg('n') + '</i></span>';
+        S.pcs = oldP;
+        return '<div>' + tile(x[0], S.pcs, inner, x[1]) + '<div class="cnm">' + x[1] + '</div></div>';
       }).join('') + '</div>';
     } else if (ckTab === 'bg') {
       html = '<h5 class="csec">LATAR BELAKANG</h5><div class="cgrid wide">' + BGS.map(function (x) {
@@ -2047,14 +2354,14 @@ window.VC = (function () {
       }).join('') + '</div>';
     } else {
       html = '<h5 class="csec">BUNYI</h5>' + SNDS.map(function (x) {
-        return '<button class="lrow" data-v="' + x[0] + '"><span class="lt">' + x[1] + '</span>' + (x[0] === S.snd ? '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') + '</button>';
+        return '<button class="lrow" data-v="' + x[0] + '"><span class="lt">' + x[1] + '</span>' + (x[0] === S.snd ? '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') + '</button>';
       }).join('');
     }
     L.innerHTML = html;
     L.querySelectorAll('[data-v]').forEach(function (x) {
       x.onclick = function () {
         var v = x.dataset.v;
-        if (ckTab === 'board') S.board = v; else if (ckTab === 'pcs') S.pcs = v; else if (ckTab === 'bg') S.bg = v; else { S.snd = v; if (v === 'std') tick(); }
+        if (ckTab === 'board') S.board = v; else if (ckTab === 'pcs') S.pcs = v; else if (ckTab === 'bg') S.bg = v; else { S.snd = v; if (v === 'std') playSfx('move_self'); }
         saveSet(); renderCorak();
       };
     });
@@ -2163,7 +2470,10 @@ window.VC = (function () {
       mode: o.mode, lv: o.lv || null, you: you, pos: pos, legal: legalMoves(pos), hist: [], keys: [posKey(pos)],
       clocks: { w: 600000, b: 600000 }, last: Date.now(), over: null, sel: -1, targets: [], thinking: false, promo: false,
       token: 0, helps: 0, crowns: 0, timer: null, names: names, elos: elos, flip: o.mode !== 'friend' && you === 'b',
-      pre: [], pend: -1, warn: -1, anim: null
+      pre: [], pend: -1, anim: null,
+      // Flag peringatan waktu 1x per pemain per game (reset setiap game baru)
+      w60: { w: false, b: false },
+      w10: { w: false, b: false }
     };
     $('gKind').textContent = o.mode === 'online' ? 'Online · Dinilai' : o.mode === 'rated' ? 'Dinilai' : 'Tidak dinilai';
     $('acUndo').hidden = o.mode === 'rated' || o.mode === 'online';
@@ -2202,901 +2512,877 @@ window.VC = (function () {
     var b = G.pos.board, vb = G.pre.length ? vboard() : b, pms = {}, lm = G.hist.length ? G.hist[G.hist.length - 1].m : null, html = '', r, f, x, y, s, p, cls;
     G.pre.forEach(function (m) { pms[m.from] = 1; pms[m.to] = 1; });
     var chkSq = inCheck(G.pos) ? findKing(b, G.pos.turn === 'w') : -1;
-    for (r = 0; r < 8; r++) for (f = 0; f < 8; f++) {
-      y = G.flip ? 7 - r : r; x = G.flip ? 7 - f : f; s = y * 8 + x; p = vb[s];
-      cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l');
-      if (S.hlLast && lm && (lm.from === s || lm.to === s)) cls += ' lm';
-      if (pms[s]) cls += ' pm';
-      if (G.pend === s) cls += ' pend';
-      if (G.sel === s) cls += ' sel';
-      if (s === chkSq) cls += ' chk';
-      if (S.showLegal && G.targets.indexOf(s) >= 0) cls += ' t' + (p ? ' hp' : '');
-      html += '<div class="' + cls + '" data-s="' + s + '" role="gridcell">' +
-        (f === 0 ? '<span class="co r">' + (8 - y) + '</span>' : '') + (r === 7 ? '<span class="co f">' + FILES[x] + '</span>' : '') +
-        (p ? pcSvg(p) : '') + '</div>';
+    for (r = 0; r < 8; r++) {
+      for (f = 0; f < 8; f++) {
+        x = G.flip ? 7 - f : f; y = G.flip ? 7 - r : r; s = y * 8 + x; p = vb[s];
+        cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l');
+        if (lm && S.hlLast && (s === lm.from || s === lm.to)) cls += ' lm';
+        if (s === G.sel) cls += ' sel';
+        if (s === chkSq) cls += ' chk';
+        if (pms[s]) cls += ' pm';
+        if (G.pend && (s === G.pend.from || s === G.pend.to)) cls += ' pend';
+        if (S.showLegal && G.targets.indexOf(s) >= 0) cls += ' t' + (p ? ' hp' : '');
+        html += '<button class="' + cls + '" data-s="' + s + '" aria-label="' + sqn(s) + (p ? ' ' + p : '') + '">' +
+          (f === 0 ? '<span class="co r">' + (8 - y) + '</span>' : '') +
+          (r === 7 ? '<span class="co f">' + FILES[x] + '</span>' : '') +
+          (p ? pcSvg(p) : '') + '</button>';
+      }
     }
     $('board').innerHTML = html;
-    if (G.anim) { var a = G.anim; G.anim = null; if (!G.pre.length) animateMove(a.from, a.to); }
-  }
-  function vboard() {
-    var b = G.pos.board.slice();
-    G.pre.forEach(function (m) {
-      var p = b[m.from], w = isW(p);
-      b[m.from] = '';
-      if (m.promo) p = w ? m.promo.toUpperCase() : m.promo;
-      b[m.to] = p;
-      if (m.flag === 'K') { b[m.to + 1] = ''; b[m.to - 1] = w ? 'R' : 'r'; }
-      if (m.flag === 'Q') { b[m.to - 2] = ''; b[m.to + 1] = w ? 'R' : 'r'; }
-    });
-    return b;
-  }
-  function vpos() {
-    var vp = { board: G.pos.board, turn: G.you, castle: G.pos.castle, ep: -1, half: 0, full: G.pos.full };
-    G.pre.forEach(function (m) { vp = makeMove(vp, m); vp.turn = G.you; vp.ep = -1; });
-    return vp;
-  }
-  function animateMove(from, to) {
-    if (S.anim === 'off') return;
-    var bd = $('board'), fe = bd.querySelector('[data-s="' + from + '"]'), te = bd.querySelector('[data-s="' + to + '"]');
-    var pc = te && te.querySelector('.pc');
-    if (!fe || !te || !pc) return;
-    var a = fe.getBoundingClientRect(), c = te.getBoundingClientRect();
-    var dx = a.left - c.left, dy = a.top - c.top, dist = Math.max(Math.abs(dx), Math.abs(dy)) / (c.width || 1);
-    var dur = S.anim === 'slow' ? 380 : S.anim === 'fast' ? 100 : Math.round(110 + dist * 30);
-    te.classList.add('anim');
-    pc.style.transition = 'none'; pc.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    void pc.offsetWidth;
-    pc.style.transition = 'transform ' + dur + 'ms ease-out'; pc.style.transform = 'none';
-    setTimeout(function () { te.classList.remove('anim'); pc.style.transition = ''; }, dur + 40);
+    applyLook();
+    var an = G.anim;
+    if (an) {
+      G.anim = null;
+      var dur = { off: 0, slow: 380, dyn: 200, fast: 90 }[S.anim] || 0;
+      if (dur) {
+        var fel = $('board').querySelector('[data-s="' + an.from + '"]'), tel = $('board').querySelector('[data-s="' + an.to + '"]');
+        var pc = tel && tel.querySelector('.pc');
+        if (fel && tel && pc) {
+          var a = fel.getBoundingClientRect(), z = tel.getBoundingClientRect();
+          tel.classList.add('anim');
+          pc.style.transform = 'translate(' + (a.left - z.left) + 'px,' + (a.top - z.top) + 'px)';
+          pc.style.transition = 'none'; pc.getBoundingClientRect();
+          pc.style.transition = 'transform ' + dur + 'ms cubic-bezier(.2,.7,.2,1)'; pc.style.transform = '';
+          setTimeout(function () { if (tel.classList) tel.classList.remove('anim'); }, dur + 40);
+        }
+      }
+    }
   }
   function renderMoves() {
-    var h = '', i;
+    var html = '', i;
     for (i = 0; i < G.hist.length; i++) {
-      if (i % 2 === 0) h += '<span class="mn">' + (i / 2 + 1) + '.</span>';
-      h += '<span class="mv' + (i === G.hist.length - 1 ? ' cur' : '') + '">' + esc(G.hist[i].san) + '</span>';
+      if (i % 2 === 0) html += '<span class="mn">' + (i / 2 + 1) + '.</span>';
+      html += '<span class="mv' + (i === G.hist.length - 1 ? ' cur' : '') + '">' + esc(G.hist[i].san) + '</span>';
     }
-    var el = $('gMoves');
-    el.innerHTML = h || '<span class="mn">Langkah akan tercatat di sini.</span>';
-    el.scrollLeft = el.scrollWidth;
+    var el = $('gMoves'); el.innerHTML = html; el.scrollLeft = el.scrollWidth;
   }
   function renderStatus() {
-    var el = $('gStatus'), t = '', warn = false;
-    if (!G.over) {
-      var chk = inCheck(G.pos);
-      if (G.thinking) t = G.names[G.pos.turn] + ' berpikir…';
-      else if (G.mode === 'friend') t = 'Giliran ' + (G.pos.turn === 'w' ? 'Putih' : 'Hitam');
-      else t = G.pos.turn === G.you ? 'Giliranmu' : 'Menunggu lawan…';
-      if (chk) { t = 'Skak! ' + t; warn = true; }
-      if (G.pend >= 0) t = 'Ketuk lagi untuk konfirmasi';
-      else if (G.pre.length) t += ' · antisipasi: ' + G.pre.length;
-    }
-    el.textContent = t; el.className = 'status' + (warn ? ' warn' : '');
+    var el = $('gStatus'); el.className = 'status';
+    if (G.over) { el.textContent = ''; return; }
+    if (G.thinking) { el.textContent = (G.mode === 'online' ? 'Giliran ' + G.names[G.pos.turn] + '…' : G.names[G.pos.turn] + ' sedang berpikir…'); return; }
+    if (inCheck(G.pos)) { el.textContent = 'Skak!'; el.className = 'status warn'; return; }
+    if (G.mode === 'friend') el.textContent = 'Giliran ' + (G.pos.turn === 'w' ? 'Putih' : 'Hitam');
+    else el.textContent = G.pos.turn === G.you ? 'Giliranmu' : '';
   }
-  function renderGame() { renderBars(); renderBoard(); renderMoves(); renderStatus(); renderClocks(); }
+  function renderGame() { renderBars(); renderBoard(); renderMoves(); renderClocks(); renderStatus(); }
 
-  var ignoreClick = false, drag = null;
-  function ownPiece(s) {
-    if (!G || G.over || G.promo) return false;
-    var p;
-    if (G.mode !== 'friend' && G.pos.turn !== G.you) {
-      if (S.premove === 'off') return false;
-      p = vpos().board[s]; return !!p && isW(p) === (G.you === 'w');
-    }
-    if (G.thinking) return false;
-    p = G.pos.board[s]; return !!p && isW(p) === (G.pos.turn === 'w');
-  }
+  /* ---------- sentuhan & interaksi papan ---------- */
+  var drag = null;
+  function clearSel() { if (G && (G.sel >= 0 || G.targets.length)) { G.sel = -1; G.targets = []; renderBoard(); } }
   function sqAt(x, y) { var el = document.elementFromPoint(x, y); el = el && el.closest ? el.closest('#board .sq') : null; return el ? +el.dataset.s : -1; }
-  function endDrag() {
-    var g = $('ghost'); g.hidden = true; g.innerHTML = '';
-    document.removeEventListener('pointermove', onDragMove); document.removeEventListener('pointerup', onDragEnd); document.removeEventListener('pointercancel', onDragCancel);
+  function vboard() { var b = G.pos.board.slice(); G.pre.forEach(function (m) { b[m.to] = b[m.from]; b[m.from] = ''; }); return b; }
+  function canAct() { return G && !G.over && !G.promo; }
+  function myPieceAt(s) {
+    if (botTurn()) { if (S.premove === 'off') return false; var q = vboard()[s]; return !!q && isW(q) === (G.you === 'w'); }
+    var p = G.pos.board[s]; return !!p && isW(p) === (G.pos.turn === 'w');
   }
-  function onDragMove(e) {
-    if (!drag) return;
-    var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
-    if (!drag.moved) {
-      if (dx * dx + dy * dy < 49) return;
-      var pc = $('board').querySelector('[data-s="' + drag.from + '"] .pc');
-      if (!pc) { drag = null; endDrag(); return; }
-      drag.moved = true;
-      drag.size = pc.parentNode.getBoundingClientRect().width * 1.3;
-      var g = $('ghost'); g.innerHTML = ''; g.appendChild(pc.cloneNode(true));
-      g.className = 'pcs-' + S.pcs; g.style.width = g.style.height = drag.size + 'px'; g.hidden = false;
-      pc.parentNode.classList.add('lift');
-    }
-    var gh = $('ghost');
-    gh.style.left = (e.clientX - drag.size / 2) + 'px';
-    gh.style.top = (e.clientY - drag.size * 0.85) + 'px';
-    drag.cx = e.clientX; drag.cy = e.clientY - drag.size * 0.35;
-    e.preventDefault();
-  }
-  function onDragEnd() {
-    var d = drag; drag = null; endDrag();
-    setTimeout(function () { ignoreClick = false; }, 350);
-    if (!d || !d.moved || !G) return;
-    var t = sqAt(d.cx, d.cy);
-    if (t >= 0 && t !== d.from) onSquare(t); else renderBoard();
-  }
-  function onDragCancel() { drag = null; endDrag(); ignoreClick = false; if (G) renderBoard(); }
-  $('board').addEventListener('pointerdown', function (e) {
-    if (e.button > 0 || drag) return;
-    var el = e.target.closest ? e.target.closest('.sq') : null;
-    if (!el) return;
-    var s = +el.dataset.s;
-    if (!ownPiece(s)) return;
-    ignoreClick = true;
-    onSquare(s);
-    drag = { from: s, x0: e.clientX, y0: e.clientY, moved: false, size: 0, cx: 0, cy: 0 };
-    document.addEventListener('pointermove', onDragMove, { passive: false });
-    document.addEventListener('pointerup', onDragEnd);
-    document.addEventListener('pointercancel', onDragCancel);
-  });
-  $('board').addEventListener('click', function (e) {
-    if (ignoreClick) { ignoreClick = false; return; }
-    var el = e.target.closest ? e.target.closest('.sq') : null;
-    if (el) onSquare(+el.dataset.s);
-  });
-  function onSquare(s) {
-    if (!G || G.over || G.promo) return;
-    if (G.mode !== 'friend' && G.pos.turn !== G.you) { onPremoveSquare(s); return; }
-    if (G.thinking) return;
-    var p = G.pos.board[s], mine = p && (isW(p) === (G.pos.turn === 'w'));
-    if (G.sel >= 0) {
-      var c = G.legal.filter(function (m) { return m.from === G.sel && m.to === s; });
-      if (c.length) {
-        if (S.confirm && G.pend !== s) { G.pend = s; renderBoard(); renderStatus(); return; }
-        G.pend = -1;
-        if (c[0].promo) {
-          if (S.autoQueen) { applyMove(c.filter(function (m) { return m.promo === 'q'; })[0] || c[0]); return; }
-          askPromo(c); return;
-        }
-        applyMove(c[0]); return;
+  function setSel(s) {
+    G.sel = s; G.targets = [];
+    if (botTurn()) {
+      var q = vboard()[s];
+      if (q && isW(q) === (G.you === 'w')) {
+        for (var i = 0; i < 64; i++) if (i !== s && (!vboard()[i] || isW(vboard()[i]) !== (G.you === 'w'))) G.targets.push(i);
       }
-    }
-    G.pend = -1;
-    if (mine) { G.sel = s; G.targets = G.legal.filter(function (m) { return m.from === s; }).map(function (m) { return m.to; }); }
-    else { G.sel = -1; G.targets = []; }
-    renderBoard(); renderStatus();
+    } else G.legal.forEach(function (m) { if (m.from === s && G.targets.indexOf(m.to) < 0) G.targets.push(m.to); });
   }
-  function onPremoveSquare(s) {
-    if (S.premove === 'off') return;
-    var vp = vpos(), p = vp.board[s], mine = p && (isW(p) === (G.you === 'w')), ps = genPseudo(vp);
-    if (G.sel >= 0) {
-      var c = ps.filter(function (m) { return m.from === G.sel && m.to === s; });
-      if (c.length) {
-        if (c[0].promo) {
-          if (S.autoQueen) { addPre(c.filter(function (m) { return m.promo === 'q'; })[0] || c[0]); return; }
-          askPromo(c, true); return;
-        }
-        addPre(c[0]); return;
+  function actSquare(s) {
+    if (G.pend) { G.pend = -1; renderBoard(); }
+    if (botTurn()) {
+      if (S.premove === 'off') return;
+      if (G.sel < 0) { if (myPieceAt(s)) { setSel(s); renderBoard(); } return; }
+      if (s === G.sel) { G.sel = -1; G.targets = []; renderBoard(); return; }
+      if (myPieceAt(s)) { setSel(s); renderBoard(); return; }
+      if (S.premove === 'one') G.pre = [];
+      G.pre.push({ from: G.sel, to: s }); G.sel = -1; G.targets = []; renderBoard();
+      toast('Langkah antisipasi disimpan.'); return;
+    }
+    if (G.sel < 0) { if (myPieceAt(s)) { setSel(s); renderBoard(); } return; }
+    if (s === G.sel) { G.sel = -1; G.targets = []; renderBoard(); return; }
+    var ms = G.legal.filter(function (m) { return m.from === G.sel && m.to === s; });
+    if (!ms.length) {
+      if (myPieceAt(s)) { setSel(s); renderBoard(); }
+      else {
+        // Suara langkah ilegal (misal raja sedang skak dan langkah tidak menyelamatkannya)
+        playSfx('illegal');
+        G.sel = -1; G.targets = []; renderBoard();
       }
+      return;
     }
-    if (mine) {
-      G.sel = s; G.targets = [];
-      ps.forEach(function (m) { if (m.from === s && G.targets.indexOf(m.to) < 0) G.targets.push(m.to); });
-    } else { G.sel = -1; G.targets = []; G.pre = []; }
-    renderBoard(); renderStatus();
+    if (ms.length > 1) {
+      if (S.autoQueen) {
+        var q = ms.filter(function (m) { return m.promo === 'q'; })[0] || ms[0];
+        if (S.confirm) askConfirm(q); else applyMove(q);
+      } else askPromo(ms);
+    } else if (S.confirm) askConfirm(ms[0]); else applyMove(ms[0]);
   }
-  function addPre(m) {
-    if (S.premove === 'one') G.pre = [m]; else G.pre.push(m);
-    G.sel = -1; G.targets = [];
-    if (S.haptic) buzz(10);
-    renderBoard(); renderStatus();
-  }
-  function runPre() {
-    if (!G || G.over || !G.pre.length) return;
-    var pm = G.pre.shift(), ref = G, pos = G.pos;
-    var c = G.legal.filter(function (m) { return m.from === pm.from && m.to === pm.to && (!pm.promo || m.promo === pm.promo); });
-    if (!c.length) { G.pre = []; G.sel = -1; G.targets = []; renderBoard(); renderStatus(); toast('Langkah antisipasi dibatalkan.'); return; }
-    setTimeout(function () { if (G === ref && !G.over && G.pos === pos) applyMove(c[0]); }, 120);
-  }
-  function askPromo(cands, pre) {
-    G.promo = true;
-    var white = isW(cands[0].piece), kinds = ['q', 'r', 'b', 'n'];
-    openSheet('<h3>Promosi bidak</h3><p class="sub">Pilih bidak pengganti.</p><div class="promo">' +
-      kinds.map(function (k) { return '<button data-k="' + k + '" aria-label="' + k + '">' + pcSvg(white ? k.toUpperCase() : k) + '</button>'; }).join('') + '</div>', {
-      onClose: function () { if (G) G.promo = false; },
+  function askConfirm(m) {
+    G.pend = m; G.sel = -1; G.targets = []; renderBoard();
+    openSheet('<h3>Konfirmasi langkah</h3><p class="sub">' + esc(toSAN(G.pos, m, G.legal)) + '</p><div class="btns"><div class="row2"><button class="btn ghost" data-a="no">Batal</button><button class="btn" data-a="ok">Kirim</button></div></div>', {
+      onClose: function () { if (G && G.pend) { G.pend = -1; renderBoard(); } },
       bind: function (root) {
-        root.querySelectorAll('[data-k]').forEach(function (b) {
+        root.querySelector('[data-a="no"]').onclick = closeSheet;
+        root.querySelector('[data-a="ok"]').onclick = function () { G.pend = -1; closeSheet(); applyMove(m); };
+      }
+    });
+  }
+  function runPremove() {
+    if (!G || G.over || botTurn() || !G.pre.length) return;
+    var pm = G.pre.shift();
+    var ms = G.legal.filter(function (m) { return m.from === pm.from && m.to === pm.to; });
+    if (!ms.length) { G.pre = []; toast('Langkah antisipasi dibatalkan.'); return; }
+    var m = ms.length > 1 ? (ms.filter(function (x) { return x.promo === 'q'; })[0] || ms[0]) : ms[0];
+    applyMove(m);
+  }
+  $('board').addEventListener('pointerdown', function (e) {
+    if (!canAct()) return;
+    var b = e.target.closest ? e.target.closest('.sq') : null; if (!b) return;
+    var s = +b.dataset.s;
+    if (G.sel >= 0 && G.sel !== s && !myPieceAt(s)) { actSquare(s); return; }
+    if (!myPieceAt(s)) {
+      if (G.sel >= 0) { playSfx('illegal'); clearSel(); }
+      return;
+    }
+    var r = b.getBoundingClientRect();
+    drag = { id: e.pointerId, from: s, x0: e.clientX, y0: e.clientY, size: r.width, moved: false, el: b };
+    try { $('board').setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  $('board').addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) {
+      drag.moved = true;
+      var q = (botTurn() ? vboard() : G.pos.board)[drag.from];
+      if (!q) { drag = null; return; }
+      setSel(drag.from); renderBoard();
+      var g = $('ghost'); g.innerHTML = pcSvg(q); g.className = 'pcs-' + S.pcs; g.style.width = g.style.height = drag.size + 'px'; g.hidden = false;
+      var src = $('board').querySelector('[data-s="' + drag.from + '"]'); if (src) src.classList.add('lift');
+    }
+    if (drag.moved) { var g2 = $('ghost'); g2.style.left = (e.clientX - drag.size / 2) + 'px'; g2.style.top = (e.clientY - drag.size / 2) + 'px'; }
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null; $('ghost').hidden = true;
+    var src = $('board').querySelector('[data-s="' + d.from + '"]'); if (src) src.classList.remove('lift');
+    if (d.moved) {
+      var to = sqAt(e.clientX, e.clientY);
+      if (to >= 0 && to !== d.from) actSquare(to); else renderBoard();
+    } else actSquare(d.from);
+  }
+  $('board').addEventListener('pointerup', endDrag);
+  $('board').addEventListener('pointercancel', endDrag);
+
+  function askPromo(ms) {
+    G.promo = true;
+    var col = G.pos.turn === 'w';
+    var html = '<h3>Pilih promosi</h3><div class="promo">' + ['q', 'r', 'b', 'n'].map(function (p) {
+      return '<button data-p="' + p + '" aria-label="' + ({ q: 'Menteri', r: 'Benteng', b: 'Gajah', n: 'Kuda' })[p] + '">' + pcSvg(col ? p.toUpperCase() : p) + '</button>';
+    }).join('') + '</div>';
+    openSheet(html, {
+      lock: true,
+      bind: function (root) {
+        root.querySelectorAll('[data-p]').forEach(function (b) {
           b.onclick = function () {
-            var m = cands.filter(function (c) { return c.promo === b.dataset.k; })[0];
-            closeSheet(); if (m) { if (pre) addPre(m); else applyMove(m); }
+            var ch = ms.filter(function (m) { return m.promo === b.dataset.p; })[0];
+            G.promo = false; closeSheet(); applyMove(ch);
           };
         });
       }
     });
   }
-  function applyMove(m, remote) {
-    var san = toSAN(G.pos, m, G.legal);
-    if (G.mode === 'online' && !remote) sendMove(m, san);
+
+  function applyMove(m, fromNet) {
+    var san = toSAN(G.pos, m, G.legal), isSelf = (G.mode === 'friend') || (G.pos.turn === G.you);
     G.hist.push({ pos: G.pos, m: m, san: san, clocks: { w: G.clocks.w, b: G.clocks.b } });
-    G.pos = makeMove(G.pos, m); G.keys.push(posKey(G.pos));
-    G.last = Date.now(); G.sel = -1; G.targets = []; G.pend = -1; G.anim = { from: m.from, to: m.to };
+    G.pos = makeMove(G.pos, m);
+    G.keys.push(posKey(G.pos));
+    G.legal = legalMoves(G.pos);
+    G.sel = -1; G.targets = []; G.last = Date.now(); G.anim = { from: m.from, to: m.to };
+    // Putar 1 suara sesuai prioritas
+    playMoveSound(m, san, isSelf);
     if (S.haptic) buzz(15);
-    if (S.snd === 'std') tick();
     var st = gameStatus(G.pos, G.keys);
-    G.legal = st.moves || [];
-    G.thinking = false;
     renderGame();
-    if (st.over) { finish(st.result, st.reason); return; }
-    if (botTurn()) scheduleBot(); else runPre();
+    if (G.mode === 'online' && !fromNet) {
+      VC.pvpMove(G.mid, uciOf(m), san).then(function (d) { if (d && d.w_ms != null) { G.clocks.w = d.w_ms; G.clocks.b = d.b_ms; G.last = Date.now(); renderClocks(); } })
+        .catch(function (e) { toast(VC.errText(e)); });
+    }
+    if (st.over) { finishGame(st.result, st.reason); return; }
+    if (botTurn()) scheduleBot(); else if (G.pre.length) setTimeout(runPremove, 140);
   }
+
   function scheduleBot() {
-    var ref = G, token = ++G.token;
     G.thinking = true; renderStatus();
+    var tk = ++G.token;
     if (G.lv.engine === 'sf') {
-      var mv = G.hist.map(function (h) { return uciOf(h.m); });
-      var ms = Math.max(600, Math.min(2500, Math.floor(G.clocks[G.pos.turn] / 40)));
-      sfBest(mv, ms, G.lv.sfElo).then(function (u) {
-        if (G !== ref || G.token !== token || G.over) return;
-        var m = G.legal.filter(function (x) { return uciOf(x) === u; })[0];
-        if (!m) throw new Error('langkah tidak dikenali');
-        applyMove(m);
-      }).catch(function () {
-        if (G !== ref || G.token !== token || G.over) return;
-        var m = pickBotMove(G.pos, { depth: 3, noise: 0, rand: 0, q: 2 });
-        if (m) applyMove(m);
+      var ucis = G.hist.map(function (h) { return uciOf(h.m); });
+      sfBest(ucis, 1000, G.lv.sfElo).then(function (u) {
+        if (!G || tk !== G.token || G.over) return;
+        G.thinking = false;
+        var mv = G.legal.filter(function (m) { return uciOf(m) === u; })[0];
+        if (mv) applyMove(mv); else { toast('Langkah mesin tidak valid.'); renderStatus(); }
+      }, function () {
+        if (!G || tk !== G.token || G.over) return;
+        G.thinking = false; toast('Stockfish tidak merespons. Coba lagi.'); renderStatus();
       });
       return;
     }
     G.timer = setTimeout(function () {
-      if (G !== ref || G.token !== token || G.over) return;
+      if (!G || tk !== G.token || G.over) return;
       var m = pickBotMove(G.pos, G.lv);
-      if (G !== ref || G.token !== token || G.over) return;
+      G.thinking = false;
       if (m) applyMove(m);
-    }, 450 + Math.random() * 800);
+    }, 320 + Math.floor(Math.random() * 240));
   }
 
+  /* ---------- jam + peringatan waktu 60 detik & 10 detik (1x per pemain per game) ---------- */
   setInterval(function () {
-    if (!G || G.over) return;
-    var now = Date.now();
-    if (G.hist.length < 2) { G.last = now; return; }
-    var d = now - G.last, side = G.pos.turn;
-    G.last = now; G.clocks[side] -= d;
-    if (G.clocks[side] <= 0) {
-      G.clocks[side] = 0; renderClocks();
-      if (G.mode === 'online') {
-        if (!G.flagging) { G.flagging = true; var gg = G; VC.pvpAct(G.mid, 'flag').then(onlineSync, function () {}).then(function () { setTimeout(function () { gg.flagging = false; }, 1000); }); }
-        return;
-      }
-      var other = side === 'w' ? 'b' : 'w';
-      finish(hasMating(G.pos.board, other) ? other : 'd', 'waktu');
-      return;
+    if (!G || G.over || $('s-game').hidden) return;
+    var now = Date.now(), dt = now - G.last; G.last = now;
+    var turn = G.pos.turn;
+    var left = Math.max(0, G.clocks[turn] - dt);
+    G.clocks[turn] = left;
+    var sec = left / 1000;
+    if (sec <= 60 && !G.w60[turn]) {
+      G.w60[turn] = true;
+      if (S.tSound) playSfx('warn60');
+      if (S.tHaptic) buzz(40);
     }
-    if ((G.mode === 'friend' || side === G.you) && G.clocks[side] < 10000) {
-      var sec = Math.ceil(G.clocks[side] / 1000);
-      if (sec !== G.warn) { G.warn = sec; if (S.tSound) beep(); if (S.tHaptic) buzz(40); }
+    if (sec <= 10 && !G.w10[turn]) {
+      G.w10[turn] = true;
+      if (S.tSound) playSfx('warn10');
+      if (S.tHaptic) buzz(60);
     }
     renderClocks();
+    if (left <= 0) {
+      if (G.mode === 'online') { if (!G.toSent) { G.toSent = true; VC.pvpAct(G.mid, 'timeout').catch(function () { G.toSent = false; }); } return; }
+      finishGame(turn === 'w' ? 'b' : 'w', 'waktu');
+    }
   }, 200);
 
-  function finish(result, reason) {
-    if (!G || G.over) return;
-    if (G.mode === 'online' && !G.srvDone) { VC.pvpAct(G.mid, 'claim', result, reason).then(onlineSync, function () {}); return; }
-    G.over = { result: result, reason: reason }; G.pre = []; G.pend = -1;
-    clearTimeout(G.timer); G.thinking = false; G.token++; sfAbort();
-    var ref = G, pending = null;
-    if (G.mode === 'online' && G.srvRow) {
-      var r0 = G.srvRow, mw = G.you === 'w', dl = mw ? r0.w_delta : r0.b_delta, fr = mw ? r0.w_elo : r0.b_elo;
-      if (dl !== null && dl !== undefined) { G.elo = { from: fr, to: fr + dl, delta: dl }; profile.elo = fr + dl; }
-      pending = VC.getProfile().then(function (p) { if (p) profile = p; }, function () {});
-    }
-    if (G.mode === 'rated') {
-      var sc = result === 'd' ? 0.5 : (result === G.you ? 1 : 0);
-      if (guest || !VC.ok()) {
-        var old = profile.elo, before = profile.games, K = before < 30 ? 40 : 20, E = 1 / (1 + Math.pow(10, (G.lv.elo - old) / 400));
-        var ne = Math.round(old + K * (sc - E));
-        profile.elo = ne; profile.games++;
-        if (sc === 1) profile.w++; else if (sc === 0) profile.l++; else profile.d++;
-        G.elo = { from: old + (before < 30 ? '?' : ''), to: ne + (profile.games < 30 ? '?' : ''), delta: ne - old };
-      } else {
-        var rs = sc === 1 ? 'w' : sc === 0 ? 'l' : 'd', mv = G.hist.map(function (h) { return h.san; }).join(' ');
-        pending = VC.submitBotGame(G.lv.id, rs, G.you, mv).then(function (r) {
-          profile.elo = r.r_after; profile.games = r.r_games; profile.w = r.r_wins; profile.d = r.r_draws; profile.l = r.r_losses;
-          ref.elo = { from: r.r_before + (r.r_games - 1 < 30 ? '?' : ''), to: r.r_after + (r.r_games < 30 ? '?' : ''), delta: r.r_delta };
-        }, function (e) { toast('Rating tidak tersimpan: ' + VC.errText(e)); });
-      }
-    }
-    if (G.mode === 'bot' && result === G.you) {
-      var cn = G.helps === 0 ? 3 : G.helps <= 3 ? 2 : 1;
-      if (!profile.crowns) profile.crowns = {};
-      if ((profile.crowns[G.lv.id] || 0) < cn) profile.crowns[G.lv.id] = cn;
-      G.crowns = cn; saveProfile();
-    }
-    renderGame();
-    saveGameHistory(G);
-    var wait = new Promise(function (r) { setTimeout(r, 600); });
-    Promise.all([wait, pending]).then(function () { if (G === ref) showResult(); });
-  }
-  function recText() {
-    var d = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-    var res = G.over.result === 'w' ? '1-0' : G.over.result === 'b' ? '0-1' : '½-½', mv = '';
-    G.hist.forEach(function (h, i) { if (i % 2 === 0) mv += (i / 2 + 1) + '. '; mv += h.san + ' '; });
-    return 'Tanggal: ' + d + '\nPutih: ' + G.names.w + '\nHitam: ' + G.names.b + '\nHasil: ' + res + '\nLangkah: ' + (mv.trim() || '-');
-  }
-  function showResult() {
-    if (!G || !G.over) return;
-    var r = G.over.result, title;
-    if (G.mode === 'friend') title = r === 'd' ? 'Remis' : (r === 'w' ? 'Pemain 1 menang' : 'Pemain 2 menang');
-    else title = r === 'd' ? 'Remis' : (r === G.you ? 'Kamu menang!' : 'Kamu kalah');
-    var elo = '';
-    if (G.elo) {
-      var dl = G.elo.delta;
-      elo = '<p class="eloline">' + G.elo.from + ' → ' + G.elo.to + ' <span class="' + (dl >= 0 ? 'up' : 'dn') + '">(' + (dl >= 0 ? '+' : '') + dl + ')</span></p>';
-    }
-    if (G.crowns) elo += '<div class="crwres" role="img" aria-label="' + G.crowns + ' mahkota">' + crownIcons(G.crowns) + '</div><p class="sub">' + (G.crowns === 3 ? 'Tiga mahkota, menang tanpa bantuan!' : G.crowns + ' mahkota untuk kemenangan ini') + '</p>';
-    var txt = recText();
-    openSheet(
-      '<h3>' + esc(title) + '</h3><p class="sub">' + esc(REASON[G.over.reason] || '') + '</p>' + elo +
-      '<div class="recbar"><span>Catatan pertandingan</span><button class="copy" data-a="copy">Salin</button></div><div class="rec" id="recBox">' + esc(txt) + '</div>' +
-      '<div class="btns"><div class="row2"><button class="btn ghost" data-a="home">Beranda</button><button class="btn" data-a="again">Main lagi</button></div></div>' +
-      '<div class="linkrow"><button class="linkbtn sm" data-a="view">Lihat papan</button></div>',
-      {
-        bind: function (root) {
-          root.querySelector('[data-a="home"]').onclick = function () { closeSheet(); show('home'); };
-          root.querySelector('[data-a="view"]').onclick = closeSheet;
-          root.querySelector('[data-a="again"]').onclick = function () {
-            var m = G.mode, lv = G.lv; closeSheet();
-            if (m === 'online') pvpSearch();
-            else if (m === 'rated') startRated();
-            else if (m === 'bot') startGame({ mode: 'bot', lv: lv });
-            else startGame({ mode: 'friend' });
-          };
-          root.querySelector('[data-a="copy"]').onclick = function () {
-            function ok() { toast('Catatan disalin.'); }
-            function fb() {
-              try {
-                var a = document.createElement('textarea'); a.value = txt; a.style.position = 'fixed'; a.style.opacity = '0';
-                document.body.appendChild(a); a.select(); document.execCommand('copy'); document.body.removeChild(a); ok();
-              } catch (e) { toast('Tahan teks catatan untuk menyalin.'); }
-            }
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, fb); else fb();
-          };
-        }
-      }
-    );
-  }
-
-  /* aksi papan */
-  $('gBack').onclick = function () {
-    if (!G || G.over) { show('home'); return; }
-    if (G.mode === 'online') { confirmSheet('Keluar dari permainan?', 'Kamu menyerah dalam pertandingan ini.', 'Menyerah', function () { VC.pvpAct(G.mid, 'resign').then(onlineSync, function (e) { toast(VC.errText(e)); }); }); return; }
-    if (G.mode === 'rated' && G.hist.length >= 2) {
-      confirmSheet('Keluar dari permainan?', 'Keluar dari permainan berating dihitung menyerah.', 'Menyerah', function () { finish(G.you === 'w' ? 'b' : 'w', 'menyerah'); });
-    } else {
-      confirmSheet('Keluar ke beranda?', 'Permainan ini akan dihentikan.', 'Keluar', function () { clearTimeout(G.timer); G.token++; sfAbort(); G = null; show('home'); });
-    }
-  };
+  /* ---------- tombol aksi ---------- */
   $('acUndo').onclick = function () {
     if (!G || G.over || G.mode === 'rated' || G.mode === 'online') return;
-    if (!G.hist.length) { toast('Belum ada langkah.'); return; }
-    clearTimeout(G.timer); G.token++; G.thinking = false; sfAbort();
-    var n = (G.mode === 'bot' && G.hist.length >= 2 && G.pos.turn === G.you) ? 2 : 1, h;
+    if (!G.hist.length) { toast('Belum ada langkah untuk dibatalkan.'); return; }
+    if (G.timer) clearTimeout(G.timer);
+    G.token++; G.thinking = false; sfAbort();
+    var steps = (G.mode === 'bot' && G.pos.turn === G.you && G.hist.length >= 2) ? 2 : 1;
+    var h;
+    for (var i = 0; i < steps; i++) {
+      h = G.hist.pop(); G.keys.pop(); G.pos = h.pos; G.clocks = h.clocks;
+    }
+    G.legal = legalMoves(G.pos); G.sel = -1; G.targets = []; G.last = Date.now(); G.pre = [];
     if (G.mode === 'bot') G.helps++;
-    for (var i = 0; i < n; i++) { h = G.hist.pop(); G.keys.pop(); }
-    G.pos = h.pos; G.clocks = { w: h.clocks.w, b: h.clocks.b }; G.last = Date.now();
-    G.legal = legalMoves(G.pos); G.sel = -1; G.targets = []; G.pre = []; G.pend = -1;
     renderGame();
     if (botTurn()) scheduleBot();
   };
   $('acDraw').onclick = function () {
     if (!G || G.over) return;
     if (G.mode === 'online') {
-      if (G.hist.length < 4) { toast('Minimal 2 langkah penuh sebelum menawarkan remis.'); return; }
-      confirmSheet('Tawarkan remis?', 'Lawan dapat menerima atau menolak tawaranmu.', 'Tawarkan', function () { VC.pvpAct(G.mid, 'draw').then(function () { toast('Tawaran remis terkirim.'); onlineSync(); }, function (e) { toast(VC.errText(e)); }); }); return;
+      if (G.hist.length < 4) { toast('Terlalu awal untuk menawarkan remis.'); return; }
+      confirmSheet('Tawarkan remis?', 'Lawan harus menyetujuinya.', 'Kirim', function () {
+        VC.pvpAct(G.mid, 'draw_offer').then(function () { toast('Tawaran remis dikirim.'); }).catch(function (e) { toast(VC.errText(e)); });
+      });
+      return;
     }
-    if (G.mode === 'friend') { confirmSheet('Sepakat remis?', 'Kedua pemain setuju mengakhiri permainan dengan remis.', 'Remis', function () { finish('d', 'sepakat'); }); return; }
-    if (G.hist.length < 10) { toast('Lawan menolak remis.'); return; }
-    var sc = evalPos(G.pos), botSc = G.pos.turn === G.you ? -sc : sc;
-    if (botSc <= -100) finish('d', 'sepakat'); else toast('Lawan menolak remis.');
+    if (G.mode === 'friend') { confirmSheet('Sepakat remis?', 'Permainan berakhir seri.', 'Ya, remis', function () { finishGame('d', 'sepakat'); }); return; }
+    if (G.hist.length < 4) { toast('Terlalu awal untuk menawarkan remis.'); return; }
+    var sc = evalPos(G.pos) * (G.pos.turn === G.you ? -1 : 1);
+    if (sc < 80) finishGame('d', 'sepakat');
+    else toast(G.names[G.you === 'w' ? 'b' : 'w'] + ' menolak remis.');
   };
   $('acResign').onclick = function () {
     if (!G || G.over) return;
-    if (G.mode === 'online') { confirmSheet('Menyerah?', 'Lawan akan memenangkan pertandingan ini.', 'Menyerah', function () { VC.pvpAct(G.mid, 'resign').then(onlineSync, function (e) { toast(VC.errText(e)); }); }); return; }
-    var loser = G.mode === 'friend' ? G.pos.turn : G.you;
-    confirmSheet('Menyerah?', 'Lawan akan memenangkan permainan ini.', 'Menyerah', function () { finish(loser === 'w' ? 'b' : 'w', 'menyerah'); });
+    if (G.mode === 'online') { confirmSheet('Menyerah?', 'Kamu akan kalah dan ratingmu disesuaikan.', 'Menyerah', function () { VC.pvpAct(G.mid, 'resign').catch(function (e) { toast(VC.errText(e)); }); }); return; }
+    var w = G.mode === 'friend' ? (G.pos.turn === 'w' ? 'b' : 'w') : (G.you === 'w' ? 'b' : 'w');
+    confirmSheet('Menyerah?', 'Permainan akan berakhir dan kamu dinyatakan kalah.', 'Menyerah', function () { finishGame(w, 'menyerah'); });
+  };
+  $('gBack').onclick = function () {
+    if (!G || G.over) { show('home'); return; }
+    confirmSheet('Keluar dari permainan?', 'Permainan yang belum selesai akan dianggap berhenti dan tidak dihitung.', 'Keluar', function () {
+      if (G.mode === 'online') { VC.pvpAct(G.mid, 'resign').catch(function () {}); VC.unwatch(G.mid); G = null; show('home'); return; }
+      if (G.timer) clearTimeout(G.timer);
+      G.token++; sfAbort(); G = null; show('home');
+    });
   };
 
-    // ---------- PvP online (diperbaiki) ----------
-  var pvpPoll = null, pvpWatched = null, pvpSearching = null;
-
-  function pvpStop() {
-    clearInterval(pvpPoll);
-    pvpPoll = null;
-    if (pvpWatched) { VC.unwatch(pvpWatched); pvpWatched = null; }
-  }
-
-  /* kolom moves bisa string "e2e4 e7e5", array teks, JSON, atau array objek */
-  function movesOf(row) {
-    var m = row && row.moves;
-    if (!m) return [];
-    if (typeof m === 'string') {
-      var t = m.trim();
-      if (!t) return [];
-      if (t.charAt(0) === '[') { try { m = JSON.parse(t); } catch (e) { m = t.split(/\s+/); } }
-      else m = t.split(/\s+/);
+  /* ---------- catatan langkah ---------- */
+  function moveText() {
+    var s = '', i;
+    for (i = 0; i < G.hist.length; i++) {
+      if (i % 2 === 0) s += (i / 2 + 1) + '. ';
+      s += G.hist[i].san + ' ';
     }
-    if (!Array.isArray(m)) return [];
-    return m.map(function (x) {
-      return typeof x === 'string' ? x : ((x && (x.u || x.uci || x.move || x.m)) || '');
-    }).filter(Boolean);
+    return s.trim() || '(belum ada langkah)';
+  }
+  function pgnText(res) {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var tag = res === 'w' ? '1-0' : res === 'b' ? '0-1' : '1/2-1/2';
+    return '[Event "ViChess ' + (G.mode === 'online' ? 'Online' : G.mode === 'rated' ? 'Cepat' : G.mode === 'bot' ? 'Latihan' : 'Teman') + '"]\n' +
+      '[Date "' + d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + '"]\n' +
+      '[White "' + G.names.w + '"]\n[Black "' + G.names.b + '"]\n' +
+      '[Result "' + tag + '"]\n\n' + moveText() + ' ' + tag;
   }
 
-  function pvpSearch() {
-    if (guest || !VC.ok()) {
-      toast('Masuk dengan akun untuk bermain melawan pemain asli.');
+  /* ---------- selesai ---------- */
+  var lastSavedGame = null, lastRes = null;
+
+  function finishGame(res, reason, skipNet) {
+    if (G.over) return;
+    if (G.mode === 'online' && !skipNet) { VC.pvpAct(G.mid, 'end', res, reason).catch(function () {}); return; }
+    if (G.timer) clearTimeout(G.timer);
+    G.token++; G.thinking = false; G.over = { res: res, reason: reason }; sfAbort();
+    if (reason !== 'mat') playSfx('game_end'); // suara game_end untuk waktu habis / menyerah / remis
+    renderGame();
+    if (G.mode === 'online') {
+      VC.unwatch(G.mid);
+      var me = G.you, s0 = res === 'd' ? 0.5 : (res === me ? 1 : 0);
+      var mine = { old: profile.elo, ne: profile.elo, delta: 0, g0: profile.games };
+      profile.games++; if (s0 === 1) profile.w++; else if (s0 === 0) profile.l++; else profile.d++;
+      lastSavedGame = saveMatchRecord(res, reason, mine.old, mine.ne, mine.delta);
+      VC.getProfile().then(function (p) {
+        if (!p) return;
+        mine.ne = p.elo; mine.delta = p.elo - mine.old; profile = p;
+        if (lastSavedGame) { lastSavedGame.eloAfter = p.elo; lastSavedGame.eloDelta = mine.delta; saveHistoryAll(); }
+        if (!$('s-result').hidden && lastRes) showResult(lastRes.res, lastRes.reason, lastRes.ec, lastRes.cr, lastRes.gv);
+      }).catch(function () {});
+      showResult(res, reason, mine, 0, lastSavedGame);
       return;
     }
-    if (pvpSearching) pvpSearching();           // pencarian lama (kalau ada) dibatalkan dulu
-    var alive = true, matched = false, busy = false, timer = null, limit = null, staleDone = {};
-    function stopTimers() { clearInterval(timer); clearTimeout(limit); timer = null; limit = null; }
-    function cancel() {
-      alive = false; stopTimers();
-      pvpSearching = null;
-      if (!matched) VC.pvpCancel();             // JANGAN batalkan kalau sudah dapat lawan
+    var ec = null, cr = 0;
+    if (G.mode === 'bot' && res === G.you && !G.lv.norate) {
+      cr = G.helps === 0 ? 3 : G.helps <= 3 ? 2 : 1;
+      if (!profile.crowns) profile.crowns = {};
+      if (cr > (profile.crowns[G.lv.id] || 0)) { profile.crowns[G.lv.id] = cr; saveProfile(); }
     }
-    pvpSearching = cancel;
-    openSheet(
-      '<h3>Mencari lawan…</h3><p class="sub">Menunggu pemain lain · Cepat 10 mnt</p><div class="btns"><button class="btn ghost" data-a="no">Batal</button></div>',
-      {
-        onClose: cancel,
-        bind: function (r) { r.querySelector('[data-a="no"]').onclick = closeSheet; }
-      }
-    );
-    function attempt() {
-      if (!alive || busy) return;               // cegah panggilan pvp_find bertumpuk
-      busy = true;
-      VC.pvpFind().then(function (res) {
-        if (!alive || !res) return;
-        var id = typeof res === 'string'
-          ? res
-          : (Array.isArray(res) ? (res[0] && (res[0].id || res[0])) : res.id);
-        if (!id || id === 'undefined') return;
-        return VC.pvpGet(id).then(function (row) {
-          if (!alive) return;
-          if (row.status === 'done' || row.status === 'aborted' || row.status === 'cancelled') return;
-          var wId = row.white || row.white_id;
-          var bId = row.black || row.black_id;
-          var my = wId === profile.id ? 'w' : (bId === profile.id ? 'b' : null);
-          if (!my) return;
-          var oid = my === 'w' ? bId : wId;
-          if (!oid) return;                     // belum ada lawan, terus menunggu
-          /* partai lama yang terbengkalai: tutup dulu, jangan dilanjutkan diam-diam */
-          var nMv = movesOf(row).length;
-          var idle = Date.now() - Date.parse(row.last_at || row.created_at);
-          var mover = row.turn || (nMv % 2 ? 'b' : 'w');
-          var left = mover === 'w' ? row.w_ms : row.b_ms;
-          var stale = nMv < 2 ? idle > 120000 : (typeof left === 'number' ? idle > left + 5000 : idle > 3600000);
-          if (stale && !staleDone[id]) {
-            staleDone[id] = 1;
-            return VC.pvpAct(id, nMv < 2 ? 'abort' : 'flag').catch(function (e) { console.error('tutup partai lama gagal', e); });
-          }
-          if (stale) {                           // server menolak menutup: jangan loop, beri tahu
-            closeSheet();
-            toast('Ada partai lama yang belum bisa ditutup server. Minta admin menutupnya di tabel matches.');
-            return;
-          }
-          if (oid === profile.id) {             // lawan = akunmu sendiri
-            closeSheet();                       // memicu cancel()
-            toast('Pencarian bentrok dengan akunmu sendiri (tab/jendela lain masih mencari). Tutup yang lain lalu coba lagi.');
-            return;
-          }
-          return VC.oppProfile(oid).then(function (op) {
-            if (!alive) return;
-            matched = true; alive = false; stopTimers(); pvpSearching = null;
-            var names = {}, elos = {}, other = my === 'w' ? 'b' : 'w';
-            names[my] = (profile.title ? profile.title + ' ' : '') + profile.name;
-            elos[my] = fmtElo(profile);
-            names[other] = (op.title ? op.title + ' ' : '') + op.name;
-            elos[other] = String(op.elo);
-            closeSheet();                       // matched = true, jadi pvp_cancel TIDAK dipanggil
-            if (movesOf(row).length) toast('Melanjutkan pertandingan yang masih berjalan.');
-            startGame({ mode: 'online', you: my, names: names, elos: elos, mid: id, oppAv: op.avatar_url, row: row });
-          });
-        });
-      }).catch(function (e) {
-        if (!alive) return;
-        closeSheet();                           // memicu cancel()
-        toast(VC.errText(e));
-      }).then(function () { busy = false; });
+    if (G.mode === 'rated' && !guest && VC.ok()) {
+      var sr = res === 'd' ? 'd' : (res === G.you ? 'w' : 'l');
+      var ucis = G.hist.map(function (h) { return uciOf(h.m); }).join(' ');
+      var gv = saveMatchRecord(res, reason, profile.elo, profile.elo, 0);
+      lastSavedGame = gv;
+      ec = { old: profile.elo, ne: profile.elo, delta: 0, g0: profile.games, pending: true };
+      VC.submitBotGame(G.lv.id, sr, G.you, ucis).then(function (d) {
+        ec = { old: d.old_elo, ne: d.new_elo, delta: d.delta, g0: d.games - 1 };
+        profile.elo = d.new_elo; profile.games = d.games; profile.w = d.wins; profile.d = d.draws; profile.l = d.losses;
+        if (gv) { gv.eloBefore = d.old_elo; gv.eloAfter = d.new_elo; gv.eloDelta = d.delta; saveHistoryAll(); }
+        if (!$('s-result').hidden && lastRes) showResult(lastRes.res, lastRes.reason, ec, cr, gv);
+      }).catch(function (ex) {
+        ec = { err: VC.errText(ex) };
+        if (!$('s-result').hidden && lastRes) showResult(lastRes.res, lastRes.reason, ec, cr, gv);
+      });
+      showResult(res, reason, ec, cr, gv);
+      return;
     }
-    attempt();
-    timer = setInterval(attempt, 2000);
-    limit = setTimeout(function () {
-      if (!alive) return;
-      closeSheet();
-      toast('Belum ada pemain lain yang online. Coba lagi nanti atau lawan bot/pelatih.');
-    }, 120000);
+    var saved = saveMatchRecord(res, reason, profile ? profile.elo : 800, profile ? profile.elo : 800, 0);
+    lastSavedGame = saved;
+    showResult(res, reason, ec, cr, saved);
   }
-  /* tab ditutup saat mencari: batalkan antrean sebisanya */
-  window.addEventListener('pagehide', function () { if (pvpSearching) pvpSearching(); });
 
-  function onlineBoot(row) {
-    pvpStop();                                  // bersihkan dulu, baru pasang yang baru
-    G.srvIdx = 0;
-    G.srvRow = row;
-    G.srvSynced = -1;
-    onlineApply(row);
-    if (!G || G.mode !== 'online' || G.over || G.srvDone) return;
-    pvpWatched = G.mid;
-    VC.watch(G.mid, function (r) { if (G && G.mid === r.id) onlineApply(r); });
-    pvpPoll = setInterval(onlineSync, 3000);
+  function showResult(res, reason, ec, cr, gv) {
+    lastRes = { res: res, reason: reason, ec: ec, cr: cr, gv: gv };
+    var you = G.you, me = G.mode !== 'friend', won = me && res === you, draw = res === 'd';
+    $('resTitle').textContent = !me ? (draw ? 'Remis' : (res === 'w' ? 'Putih Menang' : 'Hitam Menang')) : (draw ? 'Remis' : won ? 'Anda Menang!' : 'Anda Kalah');
+    $('resSub').textContent = REASON[reason] || '';
+    var opp = you === 'w' ? 'b' : 'w';
+    function box(s, label) {
+      var av;
+      if (me && s === you) av = '<span class="ltr">' + avInner(profile) + '</span>';
+      else if (G.mode === 'online') av = G.oppAv ? '<img src="' + esc(G.oppAv) + '" alt="">' : '<span class="ltr">' + esc(initial(G.names[s])) + '</span>';
+      else if (me) av = avatarSvg(G.lv);
+      else av = '<svg class="res-pawn" viewBox="0 0 100 100"><use href="#p-p"/></svg>';
+      return '<div class="res-pl"><div class="res-av' + (res === s ? ' win' : draw ? '' : ' lose') + '">' + av + '</div><div class="res-nm">' + esc(label) + '</div></div>';
+    }
+    $('resVs').innerHTML = box(you, G.names[you]) + '<div class="res-vt">vs.</div>' + box(opp, G.names[opp]);
+    $('resNew').textContent = G.mode === 'online' ? 'Baru 10 mnt' : 'Lawan Baru';
+    var rt = $('resRt');
+    if (ec && ec.err) rt.innerHTML = '<p class="hint">' + esc(ec.err) + '</p>';
+    else if (ec && ec.pending) rt.innerHTML = '<p class="hint">Menyimpan rating ke server…</p>';
+    else if (ec) {
+      var d = ec.delta;
+      rt.innerHTML = '<svg class="tm" viewBox="0 0 48 48"><rect x="19" y="3" width="10" height="6" rx="2" fill="#6aa23a"/><circle cx="24" cy="27" r="17" fill="#81b64c"/><circle cx="24" cy="27" r="13" fill="#f4f2ee"/><path d="M24 27L21 16" stroke="#2f2d2a" stroke-width="3" stroke-linecap="round"/></svg>' +
+        '<b>' + ec.ne + (ec.g0 + 1 < PROV ? '?' : '') + '<i class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '+' : '') + d + '</i></b><p>Cepat</p>';
+    } else if (cr) rt.innerHTML = '<div class="crwres">' + crownIcons(cr) + '</div><p class="hint">' + cr + ' mahkota' + (G.helps ? ' · ' + G.helps + ' batal langkah' : ' tanpa bantuan') + '</p>';
+    else rt.innerHTML = '';
+    var c = coachById(coachSelId);
+    $('resCoachAv').innerHTML = '<img class="avsvg" src="' + coachImgUrl(c) + '" alt="' + esc(c.name) + '">';
+    $('resCoachMsg').textContent = draw ? 'Permainan berakhir imbang! Mari kita lihat langkah mana yang bisa ditingkatkan.' : won ? 'Anda menang! Kerja bagus. Mari kita ulas permainannya bersama.' : 'Tidak apa-apa, ini kesempatan belajar! Ayo kita ulas bersama.';
+    var rv = $('resReview'), st = $('resSt');
+    rv.hidden = !(gv && gv.moves && gv.moves.length);
+    if (gv && gv.review) {
+      var k = you === 'w' ? 'w' : 'b', ct = gv.review.counts[k];
+      st.innerHTML = [['#5bc0be', '!', ct.great, 'Luar biasa'], ['#4e9f50', '★', ct.best, 'Terbaik'], ['#a0c850', '✓', ct.good, 'Bagus']].map(function (x) {
+        return '<div><div class="rw"><span class="ci" style="background:' + x[0] + '">' + x[1] + '</span>' + x[2] + '</div><span class="lb" style="color:' + x[0] + '">' + x[3] + '</span></div>';
+      }).join('');
+      st.hidden = false;
+    } else st.hidden = true;
+    show('result');
   }
-  function onlineSync() {
-    if (!G || G.mode !== 'online' || G.over) return;
-    VC.pvpGet(G.mid).then(function (r) {
-      if (G && G.mid === r.id) onlineApply(r);
-    }, function () {});
-  }
-  function sendMove(m, san) {
-    var u = uciOf(m), ref = G;
-    G.srvIdx++;
-    VC.pvpMove(G.mid, u, san).then(onlineSync, function (e) {
-      if (G !== ref) return;
-      toast(VC.errText(e));
-      G.srvIdx--;
-      onlineSync();
+  $('resClose').onclick = function () { show('home'); };
+  $('resAgain').onclick = function () {
+    if (G.mode === 'online') { pvpSearch(); return; }
+    if (G.mode === 'rated') startRated();
+    else if (G.mode === 'bot') startGame({ mode: 'bot', lv: G.lv, you: G.you === 'w' ? 'b' : 'w' });
+    else startGame({ mode: 'friend' });
+  };
+  $('resNew').onclick = function () { if (G.mode === 'online') pvpSearch(); else if (G.mode === 'bot') show('bot'); else show('new'); };
+  $('resShare').onclick = function () {
+    var txt = pgnText(lastRes ? lastRes.res : 'd');
+    if (navigator.share) navigator.share({ text: txt }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('PGN disalin.'); }, function () { toast('Gagal menyalin.'); });
+    else toast('Fitur berbagi tidak didukung browser ini.');
+  };
+  $('resReview').onclick = function () { if (lastSavedGame) openReview(lastSavedGame); };
+
+  /* ---------- online 1v1 ---------- */
+  var pvpT = null, pvpBusy = false;
+  function pvpSearch() {
+    if (guest || !VC.ok()) { toast('Masuk dengan akun untuk bermain melawan pemain lain.'); setMode('login'); show('email'); return; }
+    if (pvpBusy) return; pvpBusy = true;
+    openSheet('<h3>Mencari lawan…</h3><p class="sub">Menunggu pemain lain menekan Memulai permainan (10 mnt, berating).</p><div class="btns"><button class="btn ghost" data-a="x">Batal</button></div>', {
+      lock: true,
+      bind: function (r) { r.querySelector('[data-a="x"]').onclick = function () { pvpStop(); closeSheet(); }; }
     });
+    function poll() {
+      if (!pvpBusy) return;
+      VC.pvpFind().then(function (d) {
+        if (!pvpBusy) return;
+        if (d.status === 'matched') { pvpStop(); closeSheet(); pvpEnter(d.match_id); return; }
+        pvpT = setTimeout(poll, 2000);
+      }).catch(function (e) { pvpStop(); closeSheet(); toast(VC.errText(e)); });
+    }
+    poll();
   }
-  function onlineApply(row) {
-    if (!G || G.mode !== 'online') return;
-    G.srvRow = row;
-    var mv = movesOf(row);
-    for (var i = G.srvIdx; i < mv.length; i++) {
-      var u = mv[i], m = G.legal.filter(function (x) { return uciOf(x) === u; })[0];
-      if (!m) break;
-      applyMove(m, true);
+  function pvpStop() { pvpBusy = false; clearTimeout(pvpT); VC.pvpCancel(); }
+  function pvpEnter(id) {
+    VC.pvpGet(id).then(function (m) {
+      var you = m.white_id === profile.id ? 'w' : 'b', oppId = you === 'w' ? m.black_id : m.white_id;
+      return VC.oppProfile(oppId).then(function (op) {
+        var names = {}, elos = {};
+        names[you] = profile.name; elos[you] = fmtElo(profile);
+        names[you === 'w' ? 'b' : 'w'] = op.name; elos[you === 'w' ? 'b' : 'w'] = fmtElo({ elo: op.elo, games: 9 });
+        startGame({ mode: 'online', mid: id, you: you, names: names, elos: elos, oppAv: op.avatar_url, row: m });
+      });
+    }).catch(function (e) { toast(VC.errText(e)); });
+  }
+  function onlineBoot(m) {
+    G.netN = 0; G.drawAsked = false; onlineSync(m);
+    VC.watch(G.mid, onlineSync);
+    G.poll = setInterval(function () { if (!G || G.mode !== 'online' || G.over) { clearInterval(G.poll); return; } VC.pvpGet(G.mid).then(onlineSync).catch(function () {}); }, 4000);
+  }
+  function onlineSync(m) {
+    if (!G || G.mode !== 'online' || !m) return;
+    var list = m.moves ? m.moves.trim().split(/\s+/) : [];
+    while (G.netN < list.length && !G.over) {
+      var u = list[G.netN++], mv = G.legal.filter(function (x) { return uciOf(x) === u; })[0];
+      if (!mv) break; applyMove(mv, true);
     }
-    G.srvIdx = Math.max(G.srvIdx, G.hist.length);
-
-    /* jam server hanya disinkronkan saat jumlah langkah berubah (sebelumnya
-       di-reset setiap polling 3 detik sehingga jam "melompat mundur") */
-    if (G.srvSynced !== mv.length) {
-      G.srvSynced = mv.length;
-      var t0 = Date.parse(row.last_at || row.turn_at || row.updated_at || row.created_at);
-      var elapsed = (mv.length >= 2 && !isNaN(t0)) ? Math.min(Math.max(0, Date.now() - t0), 60000) : 0;
-      var side = G.pos.turn;
-      if (typeof row.w_ms === 'number') G.clocks.w = row.w_ms - (side === 'w' ? elapsed : 0);
-      if (typeof row.b_ms === 'number') G.clocks.b = row.b_ms - (side === 'b' ? elapsed : 0);
-      G.last = Date.now();
-      renderClocks();
-    }
-
-    var drawBy = row.draw_by || row.draw_offer_by;
-    if (drawBy && drawBy !== G.you && drawBy !== profile.id && !G.drawShown && !G.over) {
-      G.drawShown = true;
-      var dName = G.names[drawBy] || G.names[G.you === 'w' ? 'b' : 'w'];
-      openSheet(
-        '<h3>Tawaran remis</h3><p class="sub">' + esc(dName) + ' menawarkan remis.</p><div class="btns"><div class="row2"><button class="btn ghost" data-a="no">Tolak</button><button class="btn" data-a="ok">Terima</button></div></div>',
-        {
-          bind: function (rt) {
-            rt.querySelector('[data-a="ok"]').onclick = function () {
-              closeSheet();
-              VC.pvpAct(G.mid, 'draw_accept').then(onlineSync, function () {});
-            };
-            rt.querySelector('[data-a="no"]').onclick = function () {
-              closeSheet();                      // server tidak punya aksi 'tolak'; cukup abaikan tawaran
-            };
-          }
+    G.clocks.w = m.w_ms; G.clocks.b = m.b_ms; G.last = Date.now(); renderClocks();
+    var other = G.you === 'w' ? 'b' : 'w';
+    if (m.draw_offer === other && !G.drawAsked && !G.over) {
+      G.drawAsked = true;
+      openSheet('<h3>Lawan menawarkan remis</h3><div class="btns"><div class="row2"><button class="btn ghost" data-a="no">Tolak</button><button class="btn" data-a="ok">Terima</button></div></div>', {
+        lock: true,
+        bind: function (r) {
+          r.querySelector('[data-a="no"]').onclick = function () { closeSheet(); G.drawAsked = false; VC.pvpAct(G.mid, 'draw_no').catch(function () {}); };
+          r.querySelector('[data-a="ok"]').onclick = function () { closeSheet(); VC.pvpAct(G.mid, 'draw_yes').catch(function (e) { toast(VC.errText(e)); }); };
         }
-      );
-    }
-    if (!drawBy) G.drawShown = false;
-    if (row.status === 'done' && !G.over) {
-      pvpStop();
-      G.srvDone = true;
-      finish(row.result, row.reason);
-    }
+      });
+    } else if (!m.draw_offer) G.drawAsked = false;
+    if (m.status === 'done' && !G.over) { clearInterval(G.poll); finishGame(m.result, m.reason, true); }
   }
 
-
-
-  /* ---------- Riwayat Permainan & Ulasan Permainan ---------- */
+  /* =====================================================================
+     RIWAYAT PERMAINAN & ULASAN PERMAINAN (Engine Stockfish / Eval Lokal)
+     ===================================================================== */
   var HIST_KEY = 'vichess.history.v1';
-  var histFilter = 'all';
-  var histShowAll = false;
-  var curReview = null;
-  var rpIdx = 0;
+  var HIST = (function () {
+    try { var a = JSON.parse(lsGet(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  })();
+  var histFilter = 'all', histShowAll = false;
+  var curReviewGame = null, rpIdx = 0;
 
-  function loadHistory() {
-    try { return JSON.parse(lsGet(HIST_KEY) || '[]') || []; } catch (e) { return []; }
-  }
-  function saveHistory(arr) {
-    lsSet(HIST_KEY, JSON.stringify(arr.slice(0, 60)));
-  }
-  function saveGameHistory(g) {
-    if (!g || !g.over || !g.hist.length) return;
-    var you = g.you || 'w';
-    var oppSide = you === 'w' ? 'b' : 'w';
-    var r = g.over.result;
-    var outcome = r === 'd' ? 'd' : (r === you ? 'w' : 'l');
-    var oppName = g.names[oppSide] || 'Lawan';
-    var oppElo = g.elos[oppSide] || '';
-    var oppAv = '';
-    if (g.mode !== 'friend' && g.lv) {
-      oppAv = g.lv.coachUrl ? g.lv.coachUrl : (AVURL + encodeURIComponent(g.lv.file || g.lv.name) + '.png');
-    }
-    var rec = {
-      id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+  function saveHistoryAll() { lsSet(HIST_KEY, JSON.stringify(HIST.slice(0, 60))); }
+
+  function saveMatchRecord(res, reason, eloBefore, eloAfter, eloDelta) {
+    if (!G || !G.hist.length) return null;
+    var you = G.you, opp = you === 'w' ? 'b' : 'w';
+    var myRes = res === 'd' ? 'd' : (res === you ? 'w' : 'l');
+    var oppIsBot = G.mode === 'bot' || G.mode === 'rated';
+    var item = {
+      id: Date.now() + '_' + Math.floor(Math.random() * 10000),
       ts: Date.now(),
-      mode: g.mode,
+      mode: G.mode,
       you: you,
-      result: r,
-      outcome: outcome,
-      reason: g.over.reason,
-      oppName: oppName,
-      oppElo: oppElo,
-      oppAv: oppAv,
-      myName: g.names[you] || (profile ? profile.name : 'Kamu'),
-      myElo: g.elos[you] || (profile ? String(profile.elo) : '800'),
-      moves: g.hist.map(function (h) { return { uci: uciOf(h.m), san: h.san }; }),
-      nMoves: Math.ceil(g.hist.length / 2),
-      reviewed: false,
+      res: res,
+      myRes: myRes,
+      reason: reason,
+      oppName: G.names[opp],
+      oppElo: G.elos[opp],
+      oppBotId: oppIsBot && G.lv ? G.lv.id : null,
+      oppBotFile: oppIsBot && G.lv ? (G.lv.file || G.lv.name) : null,
+      oppCoachUrl: oppIsBot && G.lv && G.lv.coachUrl ? G.lv.coachUrl : null,
+      oppAv: G.oppAv || null,
+      myName: G.names[you],
+      myElo: fmtElo(profile),
+      myAv: profile ? profile.avatar : null,
+      eloBefore: eloBefore,
+      eloAfter: eloAfter,
+      eloDelta: eloDelta,
+      moves: G.hist.map(function (h) { return { uci: uciOf(h.m), san: h.san }; }),
+      moveCount: G.hist.length,
       review: null
     };
-    var list = loadHistory();
-    list.unshift(rec);
-    saveHistory(list);
+    HIST.unshift(item);
+    saveHistoryAll();
+    return item;
+  }
+
+  function oppAvHtml(g) {
+    if (g.oppCoachUrl) return '<img src="' + esc(g.oppCoachUrl) + '" alt="">';
+    if (g.oppBotFile) return '<img src="' + AVURL + encodeURIComponent(g.oppBotFile) + '.png" alt="">';
+    if (g.oppAv) return '<img src="' + esc(g.oppAv) + '" alt="">';
+    return esc(initial(g.oppName));
+  }
+  function modeIconHtml(mode) {
+    if (mode === 'bot') return '<svg viewBox="0 0 24 24" fill="#9fb2c7"><rect x="3" y="4" width="18" height="13" rx="2"/><circle cx="9" cy="10" r="1.5" fill="#1d1c1a"/><circle cx="15" cy="10" r="1.5" fill="#1d1c1a"/><rect x="8" y="18" width="8" height="2" rx="1"/></svg>';
+    if (mode === 'friend') return '<svg viewBox="0 0 24 24" fill="#bfbab0"><circle cx="9" cy="8" r="3.5"/><path d="M2 19c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="16.5" cy="9" r="3"/><path d="M13 19c0-3 2-5 5-5s4 2 4 5z"/></svg>';
+    return '<svg viewBox="0 0 48 48"><rect x="19" y="3" width="10" height="6" rx="2" fill="#6aa23a"/><circle cx="24" cy="27" r="17" fill="#81b64c"/><circle cx="24" cy="27" r="13" fill="#f4f2ee"/><path d="M24 27L21 16" stroke="#2f2d2a" stroke-width="3" stroke-linecap="round"/></svg>';
   }
 
   function renderHistory() {
-    var all = loadHistory();
-    $('histCount').textContent = all.length;
-    var list = histFilter === 'all' ? all : all.filter(function (x) { return x.outcome === histFilter; });
-    var box = $('histBox');
-    var allBtn = $('histAllBtn');
+    var box = $('histBox'), allBtn = $('histAllBtn'), cnt = $('histCount');
+    if (!box) return;
+    cnt.textContent = HIST.length;
+    var list = HIST.filter(function (g) { return histFilter === 'all' || g.myRes === histFilter; });
     if (!list.length) {
-      box.innerHTML = '<div class="h-empty">Belum ada riwayat permainan' + (histFilter === 'all' ? '.' : ' di kategori ini.') + '</div>';
+      box.innerHTML = '<div class="h-empty">Belum ada riwayat permainan' + (histFilter !== 'all' ? ' untuk filter ini' : '') + '.</div>';
       allBtn.hidden = true;
       return;
     }
-    var shown = histShowAll ? list : list.slice(0, 6);
-    allBtn.hidden = list.length <= 6;
-    allBtn.textContent = histShowAll ? 'Tampilkan Lebih Sedikit' : 'Lihat Semua Partai (' + list.length + ')';
-
-    box.innerHTML = '<div class="hist-list">' + shown.map(function (h) {
-      var modeIc = h.mode === 'bot'
-        ? '<svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="16" rx="3" fill="#cfe3f7"/><rect x="7" y="9" width="18" height="10" rx="2" fill="#5ea0e8"/><circle cx="13" cy="14" r="1.4" fill="#1d1c1a"/><circle cx="19" cy="14" r="1.4" fill="#1d1c1a"/></svg>'
-        : '<svg viewBox="0 0 48 48"><rect x="19" y="3" width="10" height="6" rx="2" fill="#6aa23a"/><circle cx="24" cy="27" r="17" fill="#81b64c"/><circle cx="24" cy="27" r="13" fill="#f4f2ee"/><path d="M24 27L21 16" stroke="#2f2d2a" stroke-width="3" stroke-linecap="round"/></svg>';
-      var av = h.oppAv ? '<img src="' + esc(h.oppAv) + '" alt="">' : esc(initial(h.oppName));
-      var bdg = h.outcome === 'w' ? '<span class="hbadge w">+</span>' : h.outcome === 'l' ? '<span class="hbadge l">−</span>' : '<span class="hbadge d">=</span>';
-      var accTxt = h.reviewed && h.review ? (h.you === 'w' ? h.review.wAcc : h.review.bAcc).toFixed(1) : 'Ulas';
-      var dStr = new Date(h.ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-      return '<button class="hrow" data-hid="' + h.id + '">' +
-        '<span class="hmode">' + modeIc + '</span>' +
-        '<span class="hav">' + av + '</span>' +
-        '<span class="hinfo"><span class="hname-row"><b>' + esc(h.oppName) + '</b><span>(' + esc(h.oppElo) + ')</span></span>' +
-        '<span class="hsub">' + h.nMoves + ' langkah · ' + dStr + '</span></span>' +
-        bdg +
-        '<span class="hacc' + (h.reviewed ? '' : ' un') + '">' + accTxt + '</span>' +
-      '</button>';
+    var shown = histShowAll ? list : list.slice(0, 5);
+    box.innerHTML = '<div class="hist-list">' + shown.map(function (g) {
+      var myK = g.you === 'w' ? 'w' : 'b';
+      var acc = g.review ? (g.review.acc[myK] + '%') : '-';
+      var badge = g.myRes === 'w' ? '+' : (g.myRes === 'l' ? '−' : '=');
+      var lbl = g.mode === 'online' ? 'Online' : g.mode === 'rated' ? 'Cepat' : g.mode === 'bot' ? 'Bot' : 'Lokal';
+      var movesFull = Math.ceil(g.moveCount / 2);
+      return '<button class="hrow" data-gid="' + esc(g.id) + '">' +
+        '<span class="hmode">' + modeIconHtml(g.mode) + '</span>' +
+        '<span class="hav">' + oppAvHtml(g) + '</span>' +
+        '<span class="hinfo"><div class="hname-row"><b>' + esc(g.oppName) + '</b><span>(' + esc(g.oppElo) + ')</span></div>' +
+        '<div class="hsub">' + lbl + ' · ' + movesFull + ' langkah · ' + esc(REASON[g.reason] || '') + '</div></span>' +
+        '<span class="hbadge ' + g.myRes + '">' + badge + '</span>' +
+        '<span class="hacc' + (g.review ? '' : ' un') + '">' + acc + '</span>' +
+        '</button>';
     }).join('') + '</div>';
-
-    box.querySelectorAll('[data-hid]').forEach(function (b) {
-      b.onclick = function () { openHistoryItem(b.dataset.hid); };
+    allBtn.hidden = list.length <= 5;
+    allBtn.textContent = histShowAll ? 'Tampilkan Lebih Sedikit' : 'Lihat Semua Partai (' + list.length + ')';
+    box.querySelectorAll('[data-gid]').forEach(function (btn) {
+      btn.onclick = function () {
+        var g = HIST.filter(function (x) { return x.id === btn.dataset.gid; })[0];
+        if (g) openReview(g);
+      };
     });
   }
-
   $('histTabs').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.htab') : null;
     if (!b) return;
     histFilter = b.dataset.f;
-    document.querySelectorAll('#histTabs .htab').forEach(function (x) { x.classList.toggle('on', x === b); });
+    $('histTabs').querySelectorAll('.htab').forEach(function (x) { x.classList.toggle('on', x === b); });
     renderHistory();
   });
   $('histAllBtn').onclick = function () { histShowAll = !histShowAll; renderHistory(); };
 
-  function openHistoryItem(id) {
-    var list = loadHistory();
-    var item = list.filter(function (x) { return x.id === id; })[0];
-    if (!item) return;
-    if (item.reviewed && item.review) {
-      curReview = item;
-      renderReviewScreen(item);
-      show('review');
-      return;
-    }
-    openSheet(
-      '<div class="scan-box"><h3>Memindai Partai…</h3><p>Menganalisis ' + item.moves.length + ' langkah untuk akurasi & ulasan.</p>' +
-      '<div class="scan-bar"><i id="scanFill"></i></div></div>',
-      { lock: true }
-    );
-    var fill = $('scanFill');
-    var pct = 0;
-    var iv = setInterval(function () {
-      pct = Math.min(95, pct + 18);
-      if (fill) fill.style.width = pct + '%';
-    }, 60);
-    setTimeout(function () {
-      clearInterval(iv);
-      if (fill) fill.style.width = '100%';
-      item.review = analyzeGame(item);
-      item.reviewed = true;
-      for (var i = 0; i < list.length; i++) if (list[i].id === item.id) list[i] = item;
-      saveHistory(list);
-      setTimeout(function () {
-        closeSheet();
-        curReview = item;
-        renderReviewScreen(item);
-        show('review');
-        renderHistory();
-      }, 150);
-    }, 450);
-  }
-
-  function analyzeGame(item) {
-    var pos = fromFEN(START_FEN);
-    var evals = [0];
-    var tags = [];
-    var counts = {
-      brilliant: [0, 0], great: [0, 0], best: [0, 0], excellent: [0, 0],
-      good: [0, 0], book: [0, 0], inaccuracy: [0, 0], mistake: [0, 0],
-      miss: [0, 0], blunder: [0, 0]
-    };
-    var wErr = [], bErr = [];
-    for (var i = 0; i < item.moves.length; i++) {
-      var side = i % 2;
-      var leg = legalMoves(pos);
-      var m = leg.filter(function (x) { return uciOf(x) === item.moves[i].uci; })[0];
-      if (!m) break;
-      var beforeW = (pos.turn === 'w' ? 1 : -1) * evalPos(pos);
-      var np = makeMove(pos, m);
-      var afterW = (np.turn === 'w' ? 1 : -1) * evalPos(np);
-      var loss = side === 0 ? Math.max(0, beforeW - afterW) : Math.max(0, afterW - beforeW);
-      var tag = 'good';
-      if (i < 6 && loss <= 40) tag = 'book';
-      else if (loss <= 15) tag = 'best';
-      else if (loss <= 45) tag = 'excellent';
-      else if (loss <= 90) tag = 'good';
-      else if (loss <= 160) tag = 'inaccuracy';
-      else if (loss <= 280) tag = 'mistake';
-      else tag = 'blunder';
-      if (tag === 'best' && m.cap && VAL[m.cap.toLowerCase()] >= 300) tag = 'great';
-      counts[tag][side]++;
-      evals.push(Math.max(-1000, Math.min(1000, afterW)));
-      tags.push({ tag: tag, evalW: afterW, loss: loss, san: item.moves[i].san });
-      if (side === 0) wErr.push(loss); else bErr.push(loss);
-      pos = np;
-    }
-    function calcAcc(errs) {
-      if (!errs.length) return 100;
-      var avg = errs.reduce(function (a, b) { return a + b; }, 0) / errs.length;
-      return Math.max(15, Math.min(99.5, 103.1668 * Math.exp(-0.004354 * avg) - 3.1668));
-    }
-    var wAcc = calcAcc(wErr), bAcc = calcAcc(bErr);
-    return {
-      evals: evals, tags: tags, counts: counts,
-      wAcc: wAcc, bAcc: bAcc,
-      wEst: Math.round(600 + wAcc * 14),
-      bEst: Math.round(600 + bAcc * 14)
-    };
-  }
-
-  var RV_ROWS = [
-    ['brilliant', 'Brilian', '!!', '#26c2a3'],
-    ['great', 'Langkah Hebat', '!', '#5b8bb4'],
-    ['best', 'Terbaik', '★', '#81b64c'],
-    ['excellent', 'Luar biasa', '✓', '#96bc4b'],
-    ['good', 'Bagus', '✓', '#8f9b78'],
-    ['book', 'Buku', '📖', '#a88865'],
-    ['inaccuracy', 'Kurang Akurat', '?!', '#e5a03c'],
-    ['mistake', 'Kesalahan', '?', '#e67e22'],
-    ['miss', 'Kelewatan', '×', '#d1544a'],
-    ['blunder', 'Blunder', '??', '#c93430']
+  /* Algoritma Analisis Evaluasi & Akurasi (mendukung kategori "brilliant") */
+  var CAT_INFO = [
+    ['brilliant', 'Brilian', '#1baca6', '!!'],
+    ['great', 'Luar Biasa', '#5bc0be', '!'],
+    ['best', 'Terbaik', '#4e9f50', '★'],
+    ['excellent', 'Bagus Sekali', '#81b64c', '✓'],
+    ['good', 'Bagus', '#a0c850', '•'],
+    ['book', 'Teori', '#c49b63', '📖'],
+    ['inaccuracy', 'Kurang Tepat', '#f5c32c', '?!'],
+    ['mistake', 'Kesalahan', '#e68a2e', '?'],
+    ['miss', 'Terlewat', '#e06c53', '×'],
+    ['blunder', 'Blunder', '#d1544a', '??']
   ];
 
-  function renderReviewScreen(item) {
-    var rv = item.review;
-    var wWin = item.result === 'w', bWin = item.result === 'b';
-    var wName = item.you === 'w' ? item.myName : item.oppName;
-    var bName = item.you === 'b' ? item.myName : item.oppName;
-    var wAv = item.you === 'w' ? avInner(profile) : (item.oppAv ? '<img src="' + esc(item.oppAv) + '" alt="">' : esc(initial(wName)));
-    var bAv = item.you === 'b' ? avInner(profile) : (item.oppAv ? '<img src="' + esc(item.oppAv) + '" alt="">' : esc(initial(bName)));
+  function evalWhite(pos) {
+    var e = evalPos(pos);
+    return pos.turn === 'w' ? e : -e;
+  }
+  function winProb(cp) { return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); }
 
-    var ev = rv.evals, W = 360, H = 74, pts = '';
-    for (var i = 0; i < ev.length; i++) {
-      var x = ev.length > 1 ? (i / (ev.length - 1)) * W : 0;
-      var y = H / 2 - (Math.max(-600, Math.min(600, ev[i])) / 600) * (H / 2 - 4);
-      pts += x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+  function runAnalysis(g, onDone) {
+    var pos = fromFEN(START_FEN);
+    var total = g.moves.length;
+    var evals = [evalWhite(pos)];
+    var steps = [];
+    var counts = {
+      w: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 },
+      b: { brilliant: 0, great: 0, best: 0, excellent: 0, good: 0, book: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 }
+    };
+    var accList = { w: [], b: [] };
+    var phaseSum = { w: { open: [], mid: [], end: [] }, b: { open: [], mid: [], end: [] } };
+    var idx = 0;
+
+    openSheet(
+      '<div class="scan-box"><h3>Memindai Permainan…</h3><p id="scanTxt">0 / ' + total + ' langkah</p><div class="scan-bar"><i id="scanBar"></i></div></div>',
+      { lock: true }
+    );
+
+    function stepBatch() {
+      var batch = 0;
+      while (idx < total && batch < 3) {
+        var mvObj = g.moves[idx];
+        var side = pos.turn;
+        var legal = legalMoves(pos);
+        var m = legal.filter(function (x) { return uciOf(x) === mvObj.uci; })[0];
+        if (!m) { idx++; continue; }
+
+        var bestCp = -Infinity, bestMove = legal[0];
+        var playedCp = 0;
+        var depth = total > 60 ? 1 : 2;
+        for (var j = 0; j < legal.length; j++) {
+          var np = makeMove(pos, legal[j]);
+          var sc = -search(np, depth - 1, -Infinity, Infinity, 1, 0);
+          if (sc > bestCp) { bestCp = sc; bestMove = legal[j]; }
+          if (legal[j].from === m.from && legal[j].to === m.to && legal[j].promo === m.promo) playedCp = sc;
+        }
+        var cpLoss = Math.max(0, bestCp - playedCp);
+        var wpBefore = winProb(side === 'w' ? bestCp : -bestCp);
+        var wpAfter = winProb(side === 'w' ? playedCp : -playedCp);
+        var wpLoss = Math.max(0, side === 'w' ? (wpBefore - wpAfter) : (wpAfter - wpBefore));
+        var moveAcc = Math.max(10, Math.min(100, 103.1668 * Math.exp(-0.04354 * wpLoss) - 3.1669));
+        accList[side].push(moveAcc);
+
+        var moveNo = Math.floor(idx / 2) + 1;
+        var cat = 'good';
+        var isSac = m.piece.toLowerCase() !== 'p' && m.piece.toLowerCase() !== 'k' && isAtt(makeMove(pos, m).board, m.to, side === 'w' ? 'b' : 'w') && !m.cap;
+        if (moveNo <= 5 && cpLoss < 35) cat = 'book';
+        else if (cpLoss <= 10 && bestCp > 120 && isSac) cat = 'brilliant';
+        else if (cpLoss <= 10 && bestCp > 150) cat = 'great';
+        else if (cpLoss <= 15 || (bestMove && uciOf(bestMove) === mvObj.uci)) cat = 'best';
+        else if (cpLoss <= 35) cat = 'excellent';
+        else if (cpLoss <= 70) cat = 'good';
+        else if (cpLoss <= 130) cat = 'inaccuracy';
+        else if (cpLoss <= 240) cat = 'mistake';
+        else if (bestCp >= 200 && playedCp < 50) cat = 'miss';
+        else cat = 'blunder';
+
+        counts[side][cat]++;
+        if (moveNo <= 10) phaseSum[side].open.push(moveAcc);
+        else if (moveNo <= 25) phaseSum[side].mid.push(moveAcc);
+        else phaseSum[side].end.push(moveAcc);
+
+        var nextPos = makeMove(pos, m);
+        var evW = evalWhite(nextPos);
+        evals.push(evW);
+        steps.push({
+          idx: idx,
+          side: side,
+          san: mvObj.san,
+          bestSan: bestMove ? toSAN(pos, bestMove, legal) : mvObj.san,
+          cat: cat,
+          cpLoss: Math.round(cpLoss),
+          evalW: evW,
+          fen: null
+        });
+        pos = nextPos;
+        idx++;
+        batch++;
+      }
+      var pct = total ? Math.round((idx / total) * 100) : 100;
+      if ($('scanBar')) $('scanBar').style.width = pct + '%';
+      if ($('scanTxt')) $('scanTxt').textContent = idx + ' / ' + total + ' langkah';
+
+      if (idx < total) setTimeout(stepBatch, 20);
+      else {
+        var avg = function (arr) { return arr.length ? Math.round((arr.reduce(function (a, b) { return a + b; }, 0) / arr.length) * 10) / 10 : 75; };
+        var accW = avg(accList.w), accB = avg(accList.b);
+        var estElo = function (acc) { return Math.max(400, Math.min(2850, Math.round(400 + (acc / 100) * 2000))); };
+        g.review = {
+          acc: { w: accW, b: accB },
+          est: { w: estElo(accW), b: estElo(accB) },
+          counts: counts,
+          evals: evals,
+          steps: steps,
+          phase: {
+            open: { w: Math.round(avg(phaseSum.w.open)), b: Math.round(avg(phaseSum.b.open)) },
+            mid: { w: Math.round(avg(phaseSum.w.mid)), b: Math.round(avg(phaseSum.b.mid)) },
+            end: { w: Math.round(avg(phaseSum.w.end)), b: Math.round(avg(phaseSum.b.end)) }
+          }
+        };
+        saveHistoryAll();
+        closeSheet();
+        onDone(g);
+      }
     }
-    $('rvGraph').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
-      '<line x1="0" y1="' + (H / 2) + '" x2="' + W + '" y2="' + (H / 2) + '" stroke="#5a5750" stroke-width="1"/>' +
-      '<polygon points="0,' + (H / 2) + ' ' + pts + W + ',' + (H / 2) + '" fill="#f2f1ed" opacity="0.88"/>' +
-    '</svg>';
-
-    var rowsHtml = RV_ROWS.map(function (r) {
-      var c = rv.counts[r[0]] || [0, 0];
-      return '<div class="rv-row"><span class="rn">' + r[1] + '</span>' +
-        '<span class="rc" style="color:' + (c[0] ? r[3] : 'var(--ink-3)') + '">' + c[0] + '</span>' +
-        '<span class="rv-ic" style="background:' + r[3] + '">' + r[2] + '</span>' +
-        '<span class="rc" style="color:' + (c[1] ? r[3] : 'var(--ink-3)') + '">' + c[1] + '</span></div>';
-    }).join('');
-
-    $('rvBody').innerHTML =
-      '<div class="rv-players"><span class="rv-pl-lbl">Pemain</span>' +
-        '<div class="rv-p"><div class="rv-pav ' + (wWin ? 'win' : 'lose') + '">' + wAv + '</div><b>' + esc(wName) + '</b></div>' +
-        '<div class="rv-p"><div class="rv-pav ' + (bWin ? 'win' : 'lose') + '">' + bAv + '</div><b>' + esc(bName) + '</b></div>' +
-      '</div>' +
-      '<div class="rv-acc-row"><span class="rv-pl-lbl">Akurasi</span>' +
-        '<div class="rv-acc w">' + rv.wAcc.toFixed(1) + '</div>' +
-        '<div class="rv-acc b">' + rv.bAcc.toFixed(1) + '</div>' +
-      '</div>' +
-      '<div class="rv-table">' + rowsHtml + '</div>' +
-      '<div class="rv-rating-row"><span class="rv-pl-lbl">Rating Permainan</span>' +
-        '<div class="rv-acc w">' + rv.wEst + '</div>' +
-        '<div class="rv-acc b">' + rv.bEst + '</div>' +
-      '</div>' +
-      '<div class="rv-adv"><h4>Evaluasi Langkah</h4>' +
-        '<div class="rv-adv-row"><span class="l">Total Langkah</span><span class="rv-ic" style="background:#81b64c">✓</span><span class="r">' + item.moves.length + ' ply</span></div>' +
-        '<div class="rv-adv-row"><span class="l">Hasil Akhir</span><span class="rv-ic" style="background:' + (item.outcome === 'w' ? '#81b64c' : item.outcome === 'l' ? '#d1544a' : '#8f8a80') + '">' + (item.outcome === 'w' ? '+' : item.outcome === 'l' ? '−' : '=') + '</span><span class="r">' + esc(REASON[item.reason] || '-') + '</span></div>' +
-      '</div>';
+    setTimeout(stepBatch, 40);
   }
 
+  function openReview(g) {
+    curReviewGame = g;
+    // Saat PENGGUNA mendapat brilliant move, putar brilliant.mp3 1x saja per game
+    function maybePlayBrilliant(game) {
+      if (!game || !game.review || brilliantPlayedIds[game.id]) return;
+      var myKey = game.you === 'w' ? 'w' : 'b';
+      if (game.review.counts[myKey] && game.review.counts[myKey].brilliant > 0) {
+        brilliantPlayedIds[game.id] = true;
+        playSfx('brilliant');
+      }
+    }
+    if (!g.review) runAnalysis(g, function (res) { renderReview(res); show('review'); maybePlayBrilliant(res); });
+    else { renderReview(g); show('review'); maybePlayBrilliant(g); }
+  }
+
+  function renderEvalGraph(evals) {
+    var w = 480, h = 74, mid = h / 2;
+    if (!evals || evals.length < 2) return '';
+    var pts = ['0,' + mid];
+    for (var i = 0; i < evals.length; i++) {
+      var x = (i / (evals.length - 1)) * w;
+      var clamped = Math.max(-700, Math.min(700, evals[i]));
+      var y = mid - (clamped / 700) * (mid - 4);
+      pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+    }
+    pts.push(w + ',' + mid);
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+      '<line x1="0" y1="' + mid + '" x2="' + w + '" y2="' + mid + '" stroke="#5a5750" stroke-width="1"/>' +
+      '<polygon points="' + pts.join(' ') + '" fill="#f2f1ed"/>' +
+      '</svg>';
+  }
+
+  function renderReview(g) {
+    var r = g.review;
+    $('rvGraph').innerHTML = renderEvalGraph(r.evals);
+    var myName = g.you === 'w' ? g.myName : g.oppName;
+    var blName = g.you === 'b' ? g.myName : g.oppName;
+    var wAv = g.you === 'w' ? (g.myAv ? '<img src="' + esc(g.myAv) + '">' : esc(initial(g.myName))) : oppAvHtml(g);
+    var bAv = g.you === 'b' ? (g.myAv ? '<img src="' + esc(g.myAv) + '">' : esc(initial(g.myName))) : oppAvHtml(g);
+    var wWin = g.res === 'w', bWin = g.res === 'b';
+
+    var rowsHtml = CAT_INFO.map(function (c) {
+      var key = c[0], label = c[1], color = c[2], sym = c[3];
+      return '<div class="rv-row">' +
+        '<span class="rn">' + label + '</span>' +
+        '<span class="rc" style="color:' + (r.counts.w[key] ? color : 'var(--ink-3)') + '">' + r.counts.w[key] + '</span>' +
+        '<span class="rv-ic" style="background:' + color + '">' + sym + '</span>' +
+        '<span class="rc" style="color:' + (r.counts.b[key] ? color : 'var(--ink-3)') + '">' + r.counts.b[key] + '</span>' +
+        '</div>';
+    }).join('');
+
+    var phaseRow = function (lbl, k) {
+      var pv = r.phase[k];
+      return '<div class="rv-adv-row"><span class="l">' + lbl + '</span><span></span><span class="r">' + pv.w + '% · ' + pv.b + '%</span></div>';
+    };
+
+    $('rvBody').innerHTML =
+      '<div class="rv-players">' +
+        '<span class="rv-pl-lbl">Pemain</span>' +
+        '<div class="rv-p"><div class="rv-pav ' + (wWin ? 'win' : 'lose') + '">' + wAv + '</div><b>' + esc(myName) + '</b></div>' +
+        '<div class="rv-p"><div class="rv-pav ' + (bWin ? 'win' : 'lose') + '">' + bAv + '</div><b>' + esc(blName) + '</b></div>' +
+      '</div>' +
+      '<div class="rv-acc-row">' +
+        '<span class="rv-pl-lbl">Akurasi</span>' +
+        '<div class="rv-acc w">' + r.acc.w + '</div>' +
+        '<div class="rv-acc b">' + r.acc.b + '</div>' +
+      '</div>' +
+      '<div class="rv-table">' + rowsHtml + '</div>' +
+      '<div class="rv-rating-row">' +
+        '<span class="rv-pl-lbl">Estimasi Rating</span>' +
+        '<div class="rv-acc w">' + r.est.w + '</div>' +
+        '<div class="rv-acc b">' + r.est.b + '</div>' +
+      '</div>' +
+      '<div class="rv-adv"><h4>Fase Permainan</h4>' +
+        phaseRow('Pembukaan', 'open') +
+        phaseRow('Babak Tengah', 'mid') +
+        phaseRow('Babak Akhir', 'end') +
+      '</div>';
+  }
   $('rvBack').onclick = function () { show('home'); };
   $('rvNew').onclick = function () { show('new'); };
-  $('rvShare').onclick = function () { toast('Ringkasan ulasan siap dibagikan.'); };
+  $('rvShare').onclick = function () {
+    if (!curReviewGame) return;
+    var s = curReviewGame.moves.map(function (m, i) { return (i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + m.san; }).join(' ');
+    toast('Notasi disalin!');
+    try { navigator.clipboard.writeText(s); } catch (e) {}
+  };
   $('rvStartBtn').onclick = function () {
-    if (!curReview) return;
+    if (!curReviewGame) return;
     rpIdx = 0;
     renderRevPlay();
     show('revplay');
   };
 
+  /* Mode Mulai Ulasan (Langkah demi Langkah) */
   function renderRevPlay() {
-    if (!curReview) return;
-    var pos = fromFEN(START_FEN);
-    var lm = null;
+    var g = curReviewGame, r = g.review;
+    var pos = fromFEN(START_FEN), lastM = null;
     for (var i = 0; i < rpIdx; i++) {
+      var u = g.moves[i].uci;
       var leg = legalMoves(pos);
-      var m = leg.filter(function (x) { return uciOf(x) === curReview.moves[i].uci; })[0];
+      var m = leg.filter(function (x) { return uciOf(x) === u; })[0];
       if (!m) break;
-      lm = m;
-      pos = makeMove(pos, m);
+      lastM = m; pos = makeMove(pos, m);
     }
-    var h = '';
-    for (var r = 0; r < 8; r++) for (var f = 0; f < 8; f++) {
-      var s = r * 8 + f, p = pos.board[s];
-      var cls = 'sq ' + (((r + f) & 1) ? 'd' : 'l');
-      if (lm && (lm.from === s || lm.to === s)) cls += ' lm';
-      h += '<div class="' + cls + '">' + (p ? pcSvg(p) : '') + '</div>';
+    var flip = g.you === 'b';
+    var html = '', row, f, x, y, s, p, cls;
+    for (row = 0; row < 8; row++) {
+      for (f = 0; f < 8; f++) {
+        x = flip ? 7 - f : f; y = flip ? 7 - row : row; s = y * 8 + x; p = pos.board[s];
+        cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l');
+        if (lastM && (s === lastM.from || s === lastM.to)) cls += ' lm';
+        html += '<div class="' + cls + '">' +
+          (f === 0 ? '<span class="co r">' + (8 - y) + '</span>' : '') +
+          (row === 7 ? '<span class="co f">' + FILES[x] + '</span>' : '') +
+          (p ? pcSvg(p) : '') + '</div>';
+      }
     }
-    $('rpBoard').innerHTML = h;
+    $('rpBoard').innerHTML = html;
     applyLook();
 
-    var evW = curReview.review.evals[rpIdx] || 0;
-    var pct = Math.max(5, Math.min(95, 50 + (evW / 600) * 45));
+    var evW = r.evals[rpIdx] || 0;
+    var pct = Math.max(5, Math.min(95, winProb(evW)));
     $('rpEvalFill').style.width = pct + '%';
+    $('rpSub').textContent = 'Langkah ' + rpIdx + ' / ' + g.moves.length;
 
-    $('rpSub').textContent = 'Langkah ' + rpIdx + ' / ' + curReview.moves.length;
     if (rpIdx === 0) {
-      $('rpNote').innerHTML = '<span class="rv-ic" style="background:#81b64c">★</span><div><b>Posisi awal</b><span>Tekan tombol &gt; untuk menelusuri langkah.</span></div>';
+      $('rpNote').innerHTML = '<span class="rv-ic" style="background:#81b64c">★</span><div><b>Posisi awal</b><span>Tekan &gt; untuk menelusuri langkah.</span></div>';
     } else {
-      var tg = curReview.review.tags[rpIdx - 1];
-      var meta = RV_ROWS.filter(function (x) { return x[0] === tg.tag; })[0] || RV_ROWS[4];
-      $('rpNote').innerHTML = '<span class="rv-ic" style="background:' + meta[3] + '">' + meta[2] + '</span>' +
-        '<div><b>' + esc(tg.san) + ' · ' + meta[1] + '</b><span>Evaluasi: ' + (evW / 100 >= 0 ? '+' : '') + (evW / 100).toFixed(2) + '</span></div>';
+      var st = r.steps[rpIdx - 1];
+      var ci = CAT_INFO.filter(function (c) { return c[0] === st.cat; })[0] || CAT_INFO[4];
+      var desc = st.cat === 'best' || st.cat === 'great' || st.cat === 'book' || st.cat === 'brilliant'
+        ? 'Langkah yang sangat baik! Evaluasi: ' + (st.evalW >= 0 ? '+' : '') + (st.evalW / 100).toFixed(2)
+        : 'Alternatif lebih baik: ' + st.bestSan + ' (selisih ' + (st.cpLoss / 100).toFixed(2) + ' pion)';
+      $('rpNote').innerHTML = '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span><div><b>' + esc(st.san) + ' — ' + ci[1] + '</b><span>' + esc(desc) + '</span></div>';
     }
 
-    var mh = '';
-    for (var j = 0; j < curReview.moves.length; j++) {
-      if (j % 2 === 0) mh += '<span class="mn">' + (j / 2 + 1) + '.</span>';
-      mh += '<button class="mv' + (j === rpIdx - 1 ? ' cur' : '') + '" data-ri="' + (j + 1) + '">' + esc(curReview.moves[j].san) + '</button>';
+    var mvHtml = '';
+    for (var j = 0; j < g.moves.length; j++) {
+      if (j % 2 === 0) mvHtml += '<span class="mn">' + (j / 2 + 1) + '.</span>';
+      mvHtml += '<button class="mv' + (j === rpIdx - 1 ? ' cur' : '') + '" data-i="' + (j + 1) + '">' + esc(g.moves[j].san) + '</button>';
     }
-    $('rpMoves').innerHTML = mh;
-    $('rpMoves').querySelectorAll('[data-ri]').forEach(function (b) {
-      b.onclick = function () { rpIdx = +b.dataset.ri; renderRevPlay(); };
+    var mvEl = $('rpMoves');
+    mvEl.innerHTML = mvHtml;
+    mvEl.querySelectorAll('[data-i]').forEach(function (b) {
+      b.onclick = function () { rpIdx = +b.dataset.i; renderRevPlay(); };
     });
   }
   $('rpBack').onclick = function () { show('review'); };
   $('rpFirst').onclick = function () { rpIdx = 0; renderRevPlay(); };
-  $('rpPrev').onclick = function () { rpIdx = Math.max(0, rpIdx - 1); renderRevPlay(); };
-  $('rpNext').onclick = function () { if (curReview) { rpIdx = Math.min(curReview.moves.length, rpIdx + 1); renderRevPlay(); } };
-  $('rpLast').onclick = function () { if (curReview) { rpIdx = curReview.moves.length; renderRevPlay(); } };
+  $('rpPrev').onclick = function () { if (rpIdx > 0) { rpIdx--; renderRevPlay(); } };
+  $('rpNext').onclick = function () { if (curReviewGame && rpIdx < curReviewGame.moves.length) { rpIdx++; renderRevPlay(); } };
+  $('rpLast').onclick = function () { if (curReviewGame) { rpIdx = curReviewGame.moves.length; renderRevPlay(); } };
 
-  /* ---------- mulai ---------- */
+  /* ---------- awal ---------- */
+  function coachKey() { return COACH_KEY + (profile && !guest && profile.id ? '.' + profile.id : ''); }
+  function loadCoach() { coachSelId = lsGet(coachKey()) || lsGet(COACH_KEY) || 'david'; }
+  preloadAllSounds();
+  updateMuteIcons();
   applyLook();
   syncCoachUI();
-  VC.init().then(function () { return VC.restore(); }).then(function (p) {
-    if (p) { profile = p; guest = false; enterHome(); }
+  VC.init().then(function (ok) { return ok ? VC.restore() : null; }).then(function (p) {
+    if (p) { profile = p; guest = false; enterHome(); } else show('welcome');
   });
 })();
 </script>
