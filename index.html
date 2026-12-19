@@ -589,6 +589,15 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 .res-rev:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px}
 .res-rev .ci{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}
 .res-rev .ci svg{width:26px;height:26px}
+.fakemouth { position:absolute; left:50%; top:62%; transform:translate(-50%,-50%); width:10%; height:2%;
+  background:radial-gradient(ellipse at center,#2a0808 0%,#1a0404 70%,#000 100%); border-radius:50%;
+  opacity:0; transition:opacity .06s linear,width .06s linear,height .06s linear,top .06s linear;
+  pointer-events:none; box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.35); z-index:2; }
+.fakemouth.open { opacity:1; }
+.fakemouth::before { content:""; position:absolute; left:15%; right:15%; top:0; height:30%;
+  background:linear-gradient(#fff 0%,#e8e8e8 70%,transparent 100%); border-radius:50% 50% 40% 40%/60% 60% 30% 30%; opacity:.85; }
+.fakemouth::after { content:""; position:absolute; left:25%; right:25%; bottom:5%; height:35%;
+  background:radial-gradient(#c25b5b 0%,#7d2a2a 90%); border-radius:50% 50% 45% 45%; opacity:.75; }
 
 /* ===== FIX: navbar & tombol Bermain tidak boleh menyusut/hilang ===== */
 .playbar, #navHome, #navMore { flex: none; }
@@ -1557,19 +1566,19 @@ window.VC = (function () {
   var COACHES = [
     { id: 'david', name: 'David', file: 'David.png', say: 'Selamat datang! Ayo kita bermain sembari saya mengajari Anda strategi. Jika sudah siap, pilih warna dan kita mulai.' },
     {
-      id: 'magnus', name: 'Magnus', file: 'Magnus.png',
-      say: "Now’s your chance to tell people Magnus Carlsen is your chess coach.",
-      rive: true,
-      vo: 'https://text-and-audio.chess.com/prod/released/Magnus_coach/en-US/3800c857c7898c2a98cb73c2bc5847fe828a0124b8472c6a571fccc79cb11a1f.mp3',
-      visemes: [[9,0],[3,80],[5,170],[2,240],[3,380],[2,660],[3,800],[1,940],[2,1020],[1,1120],[2,1240],[1,1430],[3,1530],[4,1790],[3,1980],[2,2030],[3,2210],[2,2520],[6,2650],[2,2790],[3,2860],[5,3000],[6,3210],[9,3560]]
-    },
-    {
-      id: 'hikaru', name: 'Hikaru', file: 'Hikaru.png',
-      say: "Hi, I’m 5-time US Champion Hikaru Nakamura. Ready to learn some chess?",
-      rive: true,
-      vo: CONFIG.baseUrl + '/sounds/coaches/Hikaru-1_voice.mp3',
-      visemes: [[9,0],[3,120],[2,210],[3,280],[6,420],[3,490],[1,700],[6,780],[3,890],[2,960],[3,1100],[1,1170],[2,1250],[4,1510],[2,1720],[3,1790],[4,1860],[2,1930],[1,2070],[5,2160],[2,2430],[6,2570],[5,2780],[3,2920],[2,2990],[1,3060],[2,3150],[4,3210],[2,3330],[9,3610]]
-    },
+  id: 'magnus', name: 'Magnus', file: 'Magnus.png',
+  say: "Now’s your chance to tell people Magnus Carlsen is your chess coach.",
+  rive: true,
+  msPerSound: 50,
+  vo: 'https://text-and-audio.chess.com/prod/released/Magnus_coach/en-US/3800c857c7898c2a98cb73c2bc5847fe828a0124b8472c6a571fccc79cb11a1f.mp3'
+},
+{
+  id: 'hikaru', name: 'Hikaru', file: 'Hikaru.png',
+  say: "Hi, I’m 5-time US Champion Hikaru Nakamura. Ready to learn some chess?",
+  rive: true,
+  msPerSound: 55,
+  vo: CONFIG.baseUrl + '/sounds/coaches/Hikaru-1_voice.mp3'
+},
     {
       id: 'mittens', name: 'Mittens', file: 'Mittens.png',
       say: "I must guide you on your chess journey. Do not click away again.",
@@ -1612,102 +1621,237 @@ window.VC = (function () {
   var vscLvId = 'pemula';
   var vscCol = 'w';
 
-  /* Controller Rive + Sinkronisasi Bibir (Viseme) */
-  var activeRive = null, activeVo = null, lipRaf = 0;
+/* Controller Rive + Lip-sync (scan teks -> viseme, gaya tester) */
+var activeRive = null, activeVo = null;
+var lipToken = 0, lipTimer = 0, lipPrev = null, lipReuse = [], lipFake = null;
 
-  function stopCoachGreeting() {
-    if (lipRaf) { cancelAnimationFrame(lipRaf); lipRaf = 0; }
-    if (activeVo) { try { activeVo.pause(); activeVo.src = ''; } catch (e) {} activeVo = null; }
-    if (activeRive) { try { activeRive.cleanup(); } catch (e) {} activeRive = null; }
+var LIPSYNC_ENABLED = true;
+var VISEMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X'];
+
+var GREET_ANIM = {
+  magnus: 'greetings',
+  levy: 'greeting',
+  mittens: 'greeting',
+  hikaru: 'greeting_happy'
+};
+
+// bentuk mulut palsu (relatif ke lebar kanvas)
+var MOUTH_SHAPES = {
+  A: { w: 0.10, h: 0.015 }, B: { w: 0.11, h: 0.030 }, C: { w: 0.13, h: 0.050 },
+  D: { w: 0.16, h: 0.085 }, E: { w: 0.09, h: 0.070 }, F: { w: 0.07, h: 0.055 },
+  G: { w: 0.11, h: 0.025 }, H: { w: 0.12, h: 0.040 }, X: { w: 0.10, h: 0.010 }
+};
+var MOUTH_Y = 62;   // posisi Y mulut palsu (%)
+var MOUTH_S = 1;    // skala mulut palsu
+
+/* ----- teks -> urutan viseme [{v, w}] ----- */
+function textToVisemes(text) {
+  var s = String(text || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z\s.,!?;:\-]/g, ' ');
+  var out = [], i = 0;
+  function push(v, w) {
+    var last = out[out.length - 1];
+    if (last && last.v === v) { last.w += w * 0.6; return; }
+    out.push({ v: v, w: w });
   }
-
-  function coachById(id) { return COACHES.filter(function (c) { return c.id === id; })[0] || COACHES[0]; }
-  function coachImgUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesAvatars + encodeURIComponent(c.file); }
-  function coachIconUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesIcons + encodeURIComponent(c.file); }
-  function coachRivUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesGreetings + 'coach_' + c.id.toLowerCase() + '_greeting.riv'; }
-
-  function syncCoachUI() {
-    var c = coachById(coachSelId);
-    var av = $('ngCoachAv');
-    if (av) {
-      av.src = coachIconUrl(c);
-      av.alt = c.name;
-    }
+  var single = {
+    a: ['D', 1.5], e: ['C', 1.3], i: ['B', 1.3], o: ['E', 1.4], u: ['F', 1.3],
+    p: ['A', 1], b: ['A', 1], m: ['A', 1],
+    f: ['G', 1], v: ['G', 1],
+    l: ['H', 1],
+    w: ['F', 1], q: ['F', 1]
+  };
+  while (i < s.length) {
+    var c = s.charAt(i), two = s.substr(i, 2);
+    if (/\s/.test(c)) { push('X', 1.2); i++; continue; }
+    if (/[.,!?;:]/.test(c)) { push('X', 2.5); i++; continue; }
+    if (c === '-') { i++; continue; }
+    if (two === 'th') { push('H', 1); i += 2; continue; }
+    if (two === 'ph') { push('G', 1); i += 2; continue; }
+    if (two === 'ng' || two === 'ny' || two === 'sh' || two === 'ch' || two === 'sy' || two === 'kh') { push('B', 1); i += 2; continue; }
+    if (two === 'oo' || two === 'ou' || two === 'ow' || two === 'uw') { push('F', 1.5); i += 2; continue; }
+    if (two === 'ee' || two === 'ie') { push('B', 1.5); i += 2; continue; }
+    if (two === 'ai' || two === 'ay') { push('D', 1.3); push('B', 1); i += 2; continue; }
+    if (single[c]) { push(single[c][0], single[c][1]); i++; continue; }
+    push('B', 0.9); i++;
   }
+  if (!out.length || out[0].v !== 'X') out.unshift({ v: 'X', w: 0.8 });
+  if (out[out.length - 1].v !== 'X') out.push({ v: 'X', w: 1.5 });
+  return out;
+}
 
-  function playCoachRive(coach, container) {
-    stopCoachGreeting();
-    var fallback = function () {
-      container.innerHTML = '<img src="' + coachImgUrl(coach) + '" alt="' + esc(coach.name) + '">';
-    };
-    var useRive = coach.rive && CONFIG.rive.supported.indexOf(coach.id.toLowerCase()) >= 0 && window.rive && window.rive.Rive;
-    if (!useRive) { fallback(); return; }
+/* ----- mulut palsu (overlay DOM) ----- */
+function fakeMouthShow(v) {
+  if (!lipFake) return;
+  if (v === 'X') { lipFake.classList.remove('open'); return; }
+  var sh = MOUTH_SHAPES[v] || MOUTH_SHAPES.B;
+  lipFake.style.top = MOUTH_Y + '%';
+  lipFake.style.width = (sh.w * 100 * MOUTH_S) + '%';
+  lipFake.style.height = (sh.h * 100 * MOUTH_S) + '%';
+  lipFake.classList.add('open');
+}
+function fakeMouthHide() { if (lipFake) lipFake.classList.remove('open'); }
 
-    var canvas = document.createElement('canvas');
-    canvas.width = 392; canvas.height = 392;
-    container.innerHTML = '';
-    container.appendChild(canvas);
+/* ----- tampilkan satu viseme: animasi asli -> reuse -> mulut palsu ----- */
+function showViseme(inst, v) {
+  if (!inst) return;
+  var names = inst.animationNames || [];
+  var name = 'visemes_' + v;
 
-    var visemeInput = null;
+  if (names.indexOf(name) >= 0) {                 // layer 1: animasi visemes_* asli
+    fakeMouthHide();
     try {
-      activeRive = new window.rive.Rive({
-        src: coachRivUrl(coach),
-        canvas: canvas,
-        autoplay: true,
-        stateMachines: CONFIG.rive.stateMachineName,
-        onLoad: function () {
-          try {
-            activeRive.resizeDrawingSurfaceToCanvas();
-            var smName = CONFIG.rive.stateMachineName;
-            var inputs = activeRive.stateMachineInputs(smName) || [];
-            if (!inputs.length && activeRive.stateMachineNames && activeRive.stateMachineNames.length) {
-              smName = activeRive.stateMachineNames[0];
-              inputs = activeRive.stateMachineInputs(smName) || [];
-            }
-            var target = CONFIG.rive.visemeInputName.toLowerCase();
-            visemeInput = inputs.filter(function (i) { return i.name.toLowerCase() === target; })[0]
-              || inputs.filter(function (i) { return /viseme|mouth|lip/.test(i.name.toLowerCase()); })[0]
-              || inputs[0] || null;
-          } catch (e) {}
-          startCoachVo(coach, function (vid) {
-            if (visemeInput) { try { visemeInput.value = vid; } catch (e) {} }
-          });
-        },
-        onLoadError: function () {
+      if (lipPrev && lipPrev !== name) inst.stop(lipPrev);
+      inst.play(name);
+      lipPrev = name;
+    } catch (e) {}
+    return;
+  }
+  if (lipReuse.length) {                          // layer 2: reuse animasi mulut lain
+    fakeMouthHide();
+    if (v === 'X') {
+      try { if (lipPrev) inst.stop(lipPrev); } catch (e) {}
+      lipPrev = null;
+      return;
+    }
+    var pick = lipReuse[v.charCodeAt(0) % lipReuse.length];
+    try {
+      if (lipPrev && lipPrev !== pick) inst.stop(lipPrev);
+      inst.play(pick);
+      lipPrev = pick;
+    } catch (e) {}
+    return;
+  }
+  fakeMouthShow(v);                               // layer 3: mulut palsu
+}
+
+/* ----- jalankan urutan viseme (setTimeout per langkah = msPer x bobot) ----- */
+function runLipSync(coach, inst, container) {
+  if (!LIPSYNC_ENABLED || !coach.msPerSound || !coach.say) return;
+  var names = inst.animationNames || [];
+  lipReuse = names.filter(function (n) {
+    return /mouth|talk|speak|lip|mimic|speech/i.test(n) && !/^visemes_/.test(n);
+  });
+  // siapkan mulut palsu kalau tidak ada animasi visemes_* sama sekali
+  var haveViseme = VISEMES.some(function (v) { return names.indexOf('visemes_' + v) >= 0; });
+  if (!haveViseme && !lipReuse.length) {
+    lipFake = document.createElement('div');
+    lipFake.className = 'fakemouth';
+    container.appendChild(lipFake);
+  }
+  var seq = textToVisemes(coach.say);
+  var token = ++lipToken, base = coach.msPerSound, idx = 0;
+  console.log('[Lip]', coach.id, seq.map(function (x) { return x.v; }).join(''),
+    haveViseme ? '(visemes_*)' : lipReuse.length ? '(reuse)' : '(mulut palsu)');
+
+  function step() {
+    if (token !== lipToken || activeRive !== inst) return;
+    if (idx >= seq.length) { showViseme(inst, 'X'); return; }
+    var st = seq[idx++];
+    showViseme(inst, st.v);
+    lipTimer = setTimeout(step, Math.round(base * st.w));
+  }
+  step();
+}
+
+function stopCoachGreeting() {
+  lipToken++;
+  if (lipTimer) { clearTimeout(lipTimer); lipTimer = 0; }
+  lipPrev = null; lipReuse = []; lipFake = null;
+  if (activeVo) { try { activeVo.pause(); activeVo.src = ''; } catch (e) {} activeVo = null; }
+  if (activeRive) { try { activeRive.cleanup(); } catch (e) {} activeRive = null; }
+}
+
+function coachById(id) { return COACHES.filter(function (c) { return c.id === id; })[0] || COACHES[0]; }
+function coachImgUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesAvatars + encodeURIComponent(c.file); }
+function coachIconUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesIcons + encodeURIComponent(c.file); }
+function coachRivUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesGreetings + 'coach_' + c.id.toLowerCase() + '_greeting.riv'; }
+
+function syncCoachUI() {
+  var c = coachById(coachSelId);
+  var av = $('ngCoachAv');
+  if (av) { av.src = coachIconUrl(c); av.alt = c.name; }
+}
+
+function pickGreetAnim(coach, names) {
+  var want = GREET_ANIM[coach.id.toLowerCase()];
+  if (want && names.indexOf(want) >= 0) return want;
+  for (var i = 0; i < names.length; i++) {
+    if (/^greeting/i.test(names[i])) return names[i];
+  }
+  return null;
+}
+
+function playCoachRive(coach, container) {
+  stopCoachGreeting();
+  var fallback = function () {
+    container.innerHTML = '<img src="' + coachImgUrl(coach) + '" alt="' + esc(coach.name) + '">';
+  };
+  var useRive = coach.rive && CONFIG.rive.supported.indexOf(coach.id.toLowerCase()) >= 0 && window.rive && window.rive.Rive;
+  if (!useRive) { fallback(); return; }
+
+  var canvas = document.createElement('canvas');
+  canvas.width = 392; canvas.height = 392;
+  container.innerHTML = '';
+  container.appendChild(canvas);
+
+  var inst = null, greetName = null;
+
+  try {
+    inst = activeRive = new window.rive.Rive({
+      src: coachRivUrl(coach),
+      canvas: canvas,
+      autoplay: false,
+
+      // animasi viseme boleh loop; yang dihentikan hanya animasi sapaan
+      onLoop: function (ev) {
+        if (activeRive !== inst) return;
+        var d = ev && ev.data, nm = d && (d.animation || d);
+        if (greetName && nm === greetName) { try { inst.stop(greetName); } catch (e) {} }
+      },
+
+      onLoad: function () {
+        if (activeRive !== inst) return;
+        try { inst.resizeDrawingSurfaceToCanvas(); } catch (e) {}
+
+        var names = inst.animationNames || [];
+        var anim = pickGreetAnim(coach, names);
+        if (!anim) {
+          console.error('[Rive] animasi sapaan tidak ditemukan untuk', coach.id, names);
           stopCoachGreeting();
           fallback();
+          return;
         }
-      });
-    } catch (e) {
-      fallback();
-    }
-  }
+        greetName = anim;
+        inst.play(anim);
+        console.log('[Rive]', coach.id, 'play animasi:', anim);
 
-  function startCoachVo(coach, onViseme) {
-    if (!coach.vo || !coach.visemes || !coach.visemes.length || isMuted) return;
-    try {
-      var audio = new Audio(coach.vo);
-      activeVo = audio;
-      audio.onplay = function () {
-        var list = coach.visemes, lastId = -1;
-        function tickLip() {
-          if (!activeVo || activeVo.paused || activeVo.ended) return;
-          var ms = activeVo.currentTime * 1000;
-          var cur = 9;
-          for (var i = 0; i < list.length; i++) {
-            if (list[i][1] <= ms) cur = list[i][0]; else break;
-          }
-          if (cur !== lastId) { lastId = cur; onViseme(cur); }
-          lipRaf = requestAnimationFrame(tickLip);
-        }
-        lipRaf = requestAnimationFrame(tickLip);
-      };
-      audio.onended = function () { onViseme(9); };
-      audio.onerror = function () {};
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () {});
-    } catch (e) {}
+        startCoachVo(coach);
+        runLipSync(coach, inst, container);
+      },
+
+      onLoadError: function (err) {
+        console.error('[Rive] gagal load', coachRivUrl(coach), err);
+        stopCoachGreeting();
+        fallback();
+      }
+    });
+  } catch (e) {
+    console.error('[Rive] constructor error', e);
+    fallback();
   }
+}
+
+function startCoachVo(coach) {
+  if (!coach.vo || isMuted) return;
+  if (activeVo) { try { activeVo.pause(); } catch (e) {} }
+  try {
+    var audio = new Audio(coach.vo);
+    activeVo = audio;
+    audio.onerror = function () {};
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
+}
 
   function openCoachScreen(from) {
     coachReturn = from || 'home';
