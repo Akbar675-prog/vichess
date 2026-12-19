@@ -2596,24 +2596,45 @@ window.VC = (function () {
     confirmSheet('Menyerah?', 'Lawan akan memenangkan permainan ini.', 'Menyerah', function () { finish(loser === 'w' ? 'b' : 'w', 'menyerah'); });
   };
 
-    /* ---------- PvP online ---------- */
-  var pvpPoll = null;
+    // ---------- PvP online (diperbaiki) ----------
+  var pvpPoll = null, pvpWatched = null, pvpSearching = null;
+
   function pvpStop() {
     clearInterval(pvpPoll);
     pvpPoll = null;
-    if (G && G.mid) VC.unwatch(G.mid);
+    if (pvpWatched) { VC.unwatch(pvpWatched); pvpWatched = null; }
   }
+
+  /* kolom moves bisa string "e2e4 e7e5", array teks, JSON, atau array objek */
+  function movesOf(row) {
+    var m = row && row.moves;
+    if (!m) return [];
+    if (typeof m === 'string') {
+      var t = m.trim();
+      if (!t) return [];
+      if (t.charAt(0) === '[') { try { m = JSON.parse(t); } catch (e) { m = t.split(/\s+/); } }
+      else m = t.split(/\s+/);
+    }
+    if (!Array.isArray(m)) return [];
+    return m.map(function (x) {
+      return typeof x === 'string' ? x : ((x && (x.uci || x.move || x.m)) || '');
+    }).filter(Boolean);
+  }
+
   function pvpSearch() {
     if (guest || !VC.ok()) {
       toast('Masuk dengan akun untuk bermain melawan pemain asli.');
       return;
     }
-    var alive = true, timer = null;
+    if (pvpSearching) pvpSearching();           // pencarian lama (kalau ada) dibatalkan dulu
+    var alive = true, matched = false, busy = false, timer = null, limit = null;
+    function stopTimers() { clearInterval(timer); clearTimeout(limit); timer = null; limit = null; }
     function cancel() {
-      alive = false;
-      clearInterval(timer);
-      VC.pvpCancel();
+      alive = false; stopTimers();
+      pvpSearching = null;
+      if (!matched) VC.pvpCancel();             // JANGAN batalkan kalau sudah dapat lawan
     }
+    pvpSearching = cancel;
     openSheet(
       '<h3>Mencari lawan…</h3><p class="sub">Menunggu pemain lain · Cepat 10 mnt</p><div class="btns"><button class="btn ghost" data-a="no">Batal</button></div>',
       {
@@ -2622,62 +2643,67 @@ window.VC = (function () {
       }
     );
     function attempt() {
+      if (!alive || busy) return;               // cegah panggilan pvp_find bertumpuk
+      busy = true;
       VC.pvpFind().then(function (res) {
         if (!alive || !res) return;
         var id = typeof res === 'string'
           ? res
           : (Array.isArray(res) ? (res[0] && (res[0].id || res[0])) : res.id);
         if (!id || id === 'undefined') return;
-        alive = false;
-        clearInterval(timer);
-        VC.pvpGet(id).then(function (row) {
-          // Gunakan row.white / row.black (sesuai nama kolom di Supabase)
+        return VC.pvpGet(id).then(function (row) {
+          if (!alive) return;
+          if (row.status === 'done' || row.status === 'aborted' || row.status === 'cancelled') return;
           var wId = row.white || row.white_id;
           var bId = row.black || row.black_id;
-          var my = wId === profile.id ? 'w' : 'b';
+          var my = wId === profile.id ? 'w' : (bId === profile.id ? 'b' : null);
+          if (!my) return;
           var oid = my === 'w' ? bId : wId;
-          if (!oid) {
-            alive = true;
-            timer = setInterval(attempt, 2000);
+          if (!oid) return;                     // belum ada lawan, terus menunggu
+          if (oid === profile.id) {             // lawan = akunmu sendiri
+            closeSheet();                       // memicu cancel()
+            toast('Pencarian bentrok dengan akunmu sendiri (tab/jendela lain masih mencari). Tutup yang lain lalu coba lagi.');
             return;
           }
           return VC.oppProfile(oid).then(function (op) {
-            var names = {}, elos = {};
+            if (!alive) return;
+            matched = true; alive = false; stopTimers(); pvpSearching = null;
+            var names = {}, elos = {}, other = my === 'w' ? 'b' : 'w';
             names[my] = (profile.title ? profile.title + ' ' : '') + profile.name;
             elos[my] = fmtElo(profile);
-            names[my === 'w' ? 'b' : 'w'] = (op.title ? op.title + ' ' : '') + op.name;
-            elos[my === 'w' ? 'b' : 'w'] = String(op.elo);
-            closeSheet();
-            startGame({
-              mode: 'online',
-              you: my,
-              names: names,
-              elos: elos,
-              mid: id,
-              oppAv: op.avatar_url,
-              row: row
-            });
+            names[other] = (op.title ? op.title + ' ' : '') + op.name;
+            elos[other] = String(op.elo);
+            closeSheet();                       // matched = true, jadi pvp_cancel TIDAK dipanggil
+            if (movesOf(row).length) toast('Melanjutkan pertandingan yang masih berjalan.');
+            startGame({ mode: 'online', you: my, names: names, elos: elos, mid: id, oppAv: op.avatar_url, row: row });
           });
-        }).catch(function (e) {
-          toast(VC.errText(e));
-          closeSheet();
         });
-      }, function (e) {
-        cancel();
-        closeSheet();
+      }).catch(function (e) {
+        if (!alive) return;
+        closeSheet();                           // memicu cancel()
         toast(VC.errText(e));
-      });
+      }).then(function () { busy = false; });
     }
     attempt();
     timer = setInterval(attempt, 2000);
+    limit = setTimeout(function () {
+      if (!alive) return;
+      closeSheet();
+      toast('Belum ada pemain lain yang online. Coba lagi nanti atau lawan bot/pelatih.');
+    }, 120000);
   }
+  /* tab ditutup saat mencari: batalkan antrean sebisanya */
+  window.addEventListener('pagehide', function () { if (pvpSearching) pvpSearching(); });
+
   function onlineBoot(row) {
+    pvpStop();                                  // bersihkan dulu, baru pasang yang baru
     G.srvIdx = 0;
-    G.skew = Date.now() - Date.parse(row.updated_at || row.created_at);
     G.srvRow = row;
+    G.srvSynced = -1;
     onlineApply(row);
+    if (!G || G.mode !== 'online' || G.over || G.srvDone) return;
+    pvpWatched = G.mid;
     VC.watch(G.mid, function (r) { if (G && G.mid === r.id) onlineApply(r); });
-    pvpStop();
     pvpPoll = setInterval(onlineSync, 3000);
   }
   function onlineSync() {
@@ -2699,19 +2725,27 @@ window.VC = (function () {
   function onlineApply(row) {
     if (!G || G.mode !== 'online') return;
     G.srvRow = row;
-    var mv = row.moves ? row.moves.split(' ').filter(Boolean) : [];
+    var mv = movesOf(row);
     for (var i = G.srvIdx; i < mv.length; i++) {
       var u = mv[i], m = G.legal.filter(function (x) { return uciOf(x) === u; })[0];
       if (!m) break;
       applyMove(m, true);
     }
     G.srvIdx = Math.max(G.srvIdx, G.hist.length);
-    var srvNow = Date.now() - G.skew, side = G.pos.turn;
-    var elapsed = mv.length >= 2 ? Math.max(0, srvNow - Date.parse(row.turn_at || row.updated_at || row.created_at)) : 0;
-    if (typeof row.w_ms === 'number') G.clocks.w = row.w_ms - (side === 'w' ? elapsed : 0);
-    if (typeof row.b_ms === 'number') G.clocks.b = row.b_ms - (side === 'b' ? elapsed : 0);
-    G.last = Date.now();
-    renderClocks();
+
+    /* jam server hanya disinkronkan saat jumlah langkah berubah (sebelumnya
+       di-reset setiap polling 3 detik sehingga jam "melompat mundur") */
+    if (G.srvSynced !== mv.length) {
+      G.srvSynced = mv.length;
+      var t0 = Date.parse(row.turn_at || row.updated_at || row.created_at);
+      var elapsed = (mv.length >= 2 && !isNaN(t0)) ? Math.min(Math.max(0, Date.now() - t0), 60000) : 0;
+      var side = G.pos.turn;
+      if (typeof row.w_ms === 'number') G.clocks.w = row.w_ms - (side === 'w' ? elapsed : 0);
+      if (typeof row.b_ms === 'number') G.clocks.b = row.b_ms - (side === 'b' ? elapsed : 0);
+      G.last = Date.now();
+      renderClocks();
+    }
+
     var drawBy = row.draw_by || row.draw_offer_by;
     if (drawBy && drawBy !== G.you && drawBy !== profile.id && !G.drawShown && !G.over) {
       G.drawShown = true;
@@ -2740,6 +2774,7 @@ window.VC = (function () {
       finish(row.result, row.reason);
     }
   }
+
 
 
   /* ---------- Riwayat Permainan & Ulasan Permainan ---------- */
