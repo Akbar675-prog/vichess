@@ -2617,7 +2617,7 @@ window.VC = (function () {
     }
     if (!Array.isArray(m)) return [];
     return m.map(function (x) {
-      return typeof x === 'string' ? x : ((x && (x.uci || x.move || x.m)) || '');
+      return typeof x === 'string' ? x : ((x && (x.u || x.uci || x.move || x.m)) || '');
     }).filter(Boolean);
   }
 
@@ -2627,7 +2627,7 @@ window.VC = (function () {
       return;
     }
     if (pvpSearching) pvpSearching();           // pencarian lama (kalau ada) dibatalkan dulu
-    var alive = true, matched = false, busy = false, timer = null, limit = null;
+    var alive = true, matched = false, busy = false, timer = null, limit = null, staleDone = {};
     function stopTimers() { clearInterval(timer); clearTimeout(limit); timer = null; limit = null; }
     function cancel() {
       alive = false; stopTimers();
@@ -2660,6 +2660,21 @@ window.VC = (function () {
           if (!my) return;
           var oid = my === 'w' ? bId : wId;
           if (!oid) return;                     // belum ada lawan, terus menunggu
+          /* partai lama yang terbengkalai: tutup dulu, jangan dilanjutkan diam-diam */
+          var nMv = movesOf(row).length;
+          var idle = Date.now() - Date.parse(row.last_at || row.created_at);
+          var mover = row.turn || (nMv % 2 ? 'b' : 'w');
+          var left = mover === 'w' ? row.w_ms : row.b_ms;
+          var stale = nMv < 2 ? idle > 120000 : (typeof left === 'number' ? idle > left + 5000 : idle > 3600000);
+          if (stale && !staleDone[id]) {
+            staleDone[id] = 1;
+            return VC.pvpAct(id, nMv < 2 ? 'abort' : 'flag').catch(function (e) { console.error('tutup partai lama gagal', e); });
+          }
+          if (stale) {                           // server menolak menutup: jangan loop, beri tahu
+            closeSheet();
+            toast('Ada partai lama yang belum bisa ditutup server. Minta admin menutupnya di tabel matches.');
+            return;
+          }
           if (oid === profile.id) {             // lawan = akunmu sendiri
             closeSheet();                       // memicu cancel()
             toast('Pencarian bentrok dengan akunmu sendiri (tab/jendela lain masih mencari). Tutup yang lain lalu coba lagi.');
@@ -2737,7 +2752,7 @@ window.VC = (function () {
        di-reset setiap polling 3 detik sehingga jam "melompat mundur") */
     if (G.srvSynced !== mv.length) {
       G.srvSynced = mv.length;
-      var t0 = Date.parse(row.turn_at || row.updated_at || row.created_at);
+      var t0 = Date.parse(row.last_at || row.turn_at || row.updated_at || row.created_at);
       var elapsed = (mv.length >= 2 && !isNaN(t0)) ? Math.min(Math.max(0, Date.now() - t0), 60000) : 0;
       var side = G.pos.turn;
       if (typeof row.w_ms === 'number') G.clocks.w = row.w_ms - (side === 'w' ? elapsed : 0);
