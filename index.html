@@ -2582,7 +2582,7 @@ window.VC = (function () {
     if (!G || G.over) return;
     if (G.mode === 'online') {
       if (G.hist.length < 4) { toast('Minimal 2 langkah penuh sebelum menawarkan remis.'); return; }
-      confirmSheet('Tawarkan remis?', 'Lawan dapat menerima atau menolak tawaranmu.', 'Tawarkan', function () { VC.pvpAct(G.mid, 'draw_offer').then(function () { toast('Tawaran remis terkirim.'); onlineSync(); }, function (e) { toast(VC.errText(e)); }); }); return;
+      confirmSheet('Tawarkan remis?', 'Lawan dapat menerima atau menolak tawaranmu.', 'Tawarkan', function () { VC.pvpAct(G.mid, 'draw').then(function () { toast('Tawaran remis terkirim.'); onlineSync(); }, function (e) { toast(VC.errText(e)); }); }); return;
     }
     if (G.mode === 'friend') { confirmSheet('Sepakat remis?', 'Kedua pemain setuju mengakhiri permainan dengan remis.', 'Remis', function () { finish('d', 'sepakat'); }); return; }
     if (G.hist.length < 10) { toast('Lawan menolak remis.'); return; }
@@ -2774,9 +2774,7 @@ window.VC = (function () {
               VC.pvpAct(G.mid, 'draw_accept').then(onlineSync, function () {});
             };
             rt.querySelector('[data-a="no"]').onclick = function () {
-              closeSheet();
-              G.drawShown = false;
-              VC.pvpAct(G.mid, 'draw_decline').then(onlineSync, function () {});
+              closeSheet();                      // server tidak punya aksi 'tolak'; cukup abaikan tawaran
             };
           }
         }
