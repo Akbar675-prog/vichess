@@ -1,7 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ViChess beta</title>
-<meta name="claude:search" content="Aplikasi catur beta bernama ViChess untuk proyek catur sekolah. Pemain masuk dengan email atau sebagai tamu, lalu bermain catur rapid 10 menit melawan bot atau teman di satu perangkat. Tampilan gelap berwarna hijau dengan papan catur, jam, daftar langkah dalam notasi aljabar, dan rating Elo yang dimulai dari 800. Mirip aplikasi catur online di ponsel.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
@@ -587,7 +589,12 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 .res-rev:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px}
 .res-rev .ci{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center}
 .res-rev .ci svg{width:26px;height:26px}
+
+/* ===== FIX: navbar & tombol Bermain tidak boleh menyusut/hilang ===== */
+.playbar, #navHome, #navMore { flex: none; }
 </style>
+</head>
+<body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -747,7 +754,6 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
           <span>Lawan Bot</span>
         </button>
         <button class="opt c" id="ngCoach">
-          <!-- Path diubah ke coaches_icons via JS CONFIG -->
           <img class="opt-av" id="ngCoachAv" src="https://vichess-assets.visora.my.id/coaches_icons/David.png" alt="Pelatih">
           <span>Lawan Pelatih</span>
         </button>
@@ -1442,16 +1448,15 @@ window.VC = (function () {
     paths: {
       botsAvatars: '/bots_avatars/',
       coachesAvatars: '/coaches_avatars/',
-      coachesIcons: '/coaches_icons/',          // dipakai di tombol "Lawan Pelatih"
-      coachesGreetings: '/coaches_greetings/',  // file .riv sapaan pelatih
-      rawPieces: '/raw/'                        // set bidak default SVG
+      coachesIcons: '/coaches_icons/',
+      coachesGreetings: '/coaches_greetings/',
+      rawPieces: '/raw/'
     },
     sounds: {
       inGameBase: '/sounds/in_game/',
       brilliant: '/sounds/matches_review/brilliant.mp3',
-      // Nama file suara in_game (mudah diubah jika nama di server berbeda)
       files: {
-        move_self: 'move-self.mp3', // sesuai folder aset (pakai strip)
+        move_self: 'move-self.mp3',
         move_opponent: 'move_opponent.mp3',
         crm_capture: 'crm_capture.mp3',
         castle: 'castle.mp3',
@@ -1464,10 +1469,7 @@ window.VC = (function () {
       }
     },
     rive: {
-      // Daftar pelatih yang sudah mendukung animasi .riv (huruf kecil)
       supported: ['levy', 'magnus', 'hikaru', 'mittens'],
-      // Nama State Machine & Input default (bisa disesuaikan dengan file .riv Anda)
-      // Kode akan mencoba mendeteksi otomatis jika nama ini tidak ditemukan.
       stateMachineName: 'State Machine 1',
       visemeInputName: 'viseme'
     }
@@ -1477,7 +1479,7 @@ window.VC = (function () {
   var profile = null, guest = false, G = null;
   var PROV = 5;
 
-  /* ---------- Manajer Audio (Preload, Autoplay Unlock, Mute) ---------- */
+  /* ---------- Manajer Audio ---------- */
   var MUTE_KEY = 'vichess.muted.v1';
   var isMuted = lsGet(MUTE_KEY) === '1';
   var audioUnlocked = false;
@@ -1496,7 +1498,7 @@ window.VC = (function () {
         var a = new Audio();
         a.preload = 'auto';
         a.src = soundUrl(k);
-        a.onerror = function () {}; // abaikan jika file gagal dimuat
+        a.onerror = function () {};
         SFX[k] = a;
       } catch (e) {}
     });
@@ -1517,15 +1519,12 @@ window.VC = (function () {
     var base = SFX[key];
     if (!base) return;
     try {
-      // cloneNode agar dua suara singkat tidak saling memotong
       var a = base.cloneNode(true);
       a.volume = 1;
       var p = a.play();
       if (p && p.catch) p.catch(function () {});
     } catch (e) {}
   }
-  // Prioritas 1 langkah = 1 suara:
-  // game_end > move_check > promote > castle > crm_capture > move_self / move_opponent
   function playMoveSound(m, san, isSelf) {
     if (san && san.indexOf('#') >= 0) { playSfx('game_end'); return; }
     if (san && san.indexOf('+') >= 0) { playSfx('move_check'); return; }
@@ -1580,7 +1579,6 @@ window.VC = (function () {
     },
     {
       id: 'levy', name: 'Levy', file: 'Levy.png',
-      // Teks, viseme, dan VO belum tersedia -> struktur disiapkan kosong, .riv tetap tampil tanpa suara
       say: '',
       rive: true,
       vo: '',
@@ -1632,7 +1630,6 @@ window.VC = (function () {
     var c = coachById(coachSelId);
     var av = $('ngCoachAv');
     if (av) {
-      // Tombol "Lawan Pelatih" menggunakan coaches_icons
       av.src = coachIconUrl(c);
       av.alt = c.name;
     }
@@ -1657,11 +1654,10 @@ window.VC = (function () {
         src: coachRivUrl(coach),
         canvas: canvas,
         autoplay: true,
-        stateMachines: CONFIG.rive.stateMachineName, // sesuaikan jika berbeda di file .riv
+        stateMachines: CONFIG.rive.stateMachineName,
         onLoad: function () {
           try {
             activeRive.resizeDrawingSurfaceToCanvas();
-            // Deteksi otomatis nama State Machine & Input viseme jika default tidak cocok
             var smName = CONFIG.rive.stateMachineName;
             var inputs = activeRive.stateMachineInputs(smName) || [];
             if (!inputs.length && activeRive.stateMachineNames && activeRive.stateMachineNames.length) {
@@ -1697,7 +1693,7 @@ window.VC = (function () {
         function tickLip() {
           if (!activeVo || activeVo.paused || activeVo.ended) return;
           var ms = activeVo.currentTime * 1000;
-          var cur = 9; // idle/tertutup
+          var cur = 9;
           for (var i = 0; i < list.length; i++) {
             if (list[i][1] <= ms) cur = list[i][0]; else break;
           }
@@ -1707,7 +1703,7 @@ window.VC = (function () {
         lipRaf = requestAnimationFrame(tickLip);
       };
       audio.onended = function () { onViseme(9); };
-      audio.onerror = function () {}; // abaikan jika audio gagal dimuat
+      audio.onerror = function () {};
       var p = audio.play();
       if (p && p.catch) p.catch(function () {});
     } catch (e) {}
@@ -1763,7 +1759,6 @@ window.VC = (function () {
     $('vscAv').innerHTML = '<img class="avsvg" src="' + url + '" alt="' + esc(c.name) + '">';
     $('vscMsg').textContent = c.say || ('Halo, aku ' + c.name + '!');
 
-    /* Papan mini pratinjau */
     var mb = fromFEN(START_FEN).board, h = '', r, f, p;
     for (r = 0; r < 4; r++) {
       for (f = 0; f < 8; f++) {
@@ -1835,7 +1830,6 @@ window.VC = (function () {
     B('rafi', 'Rafi', 1400, 'lanjutan', 'Aku Rafi. Aku sudah berpengalaman.', 3, 0, 0, 2, {}),
     B('zahra', 'Zahra', 1500, 'lanjutan', 'Zahra di sini. Bersiaplah menghadapi taktikku.', 3, 0, 0, 4, {}),
     ext(B('turk', 'Turk', 1600, 'lanjutan', 'Aku Turk, sang automaton catur. Mari bermain.', 3, 0, 0, 6, {}), { file: 'Turk', flag: '🇹🇷', norate: true }),
-    // BOT BARU
     { id: 'fischer', name: 'Robert James Fischer', file: 'Bobby', elo: 2785, cat: 'master', engine: 'sf', sfElo: 2785, flag: '🇺🇸', sub: 'Grandmaster · mesin dibatasi',
       say: 'Aku percaya pada langkah yang bagus. Ayo bermain!' },
     { id: 'volen', name: 'Volen Dyulgerov', file: 'Witty', elo: 2100, cat: 'lanjutan', engine: 'sf', sfElo: 2100, flag: '🇧🇬', sub: 'Master · mesin dibatasi',
@@ -1974,9 +1968,14 @@ window.VC = (function () {
   function show(n) {
     if (n !== 'coach') stopCoachGreeting();
     SCREENS.forEach(function (s) { $('s-' + s).hidden = (s !== n); });
-    if (n === 'home') { renderHome(); renderNav('navHome', 'home'); }
+    /* FIX: navbar dirender DULU, lalu renderHome dibungkus try/catch
+       supaya error di riwayat/dll tidak bisa membuat navbar hilang. */
+    if (n === 'home') {
+      renderNav('navHome', 'home');
+      try { renderHome(); } catch (e) { console.error('renderHome', e); }
+    }
     if (n === 'new') syncCoachUI();
-    if (n === 'more') { renderMore(); renderNav('navMore', 'more'); }
+    if (n === 'more') { renderNav('navMore', 'more'); try { renderMore(); } catch (e) { console.error('renderMore', e); } }
     if (n === 'settings') renderSettings();
     if (n === 'splay') renderSplay();
     if (n === 'slive') renderSlive();
@@ -2057,7 +2056,12 @@ window.VC = (function () {
     $('heroCard').innerHTML = '<span class="av">' + avInner(profile) + '</span><span class="hi"><span class="hn">' + chip(profile) + esc(profile.name) + '</span><span class="hs">' +
       (guest ? 'Tamu · rating tidak disimpan' : profile.games + ' main · ' + profile.w + 'M ' + profile.d + 'S ' + profile.l + 'K') + '</span></span>' +
       '<span class="hr"><b>' + fmtElo(profile) + '</b><span>Elo Cepat</span></span>';
-    renderHistory();
+    /* FIX: riwayat diamankan supaya error data lama tidak merusak beranda */
+    try { renderHistory(); } catch (e) {
+      console.error('renderHistory', e);
+      var hb = $('histBox');
+      if (hb) hb.innerHTML = '<div class="h-empty">Riwayat gagal dimuat.</div>';
+    }
   }
   function chip(p) { return p && p.title ? '<span class="ttlchip t-' + esc(p.title) + '">' + esc(p.title) + '</span>' : ''; }
   function soon() { toast('Segera hadir di versi berikutnya.'); }
@@ -2471,7 +2475,6 @@ window.VC = (function () {
       clocks: { w: 600000, b: 600000 }, last: Date.now(), over: null, sel: -1, targets: [], thinking: false, promo: false,
       token: 0, helps: 0, crowns: 0, timer: null, names: names, elos: elos, flip: o.mode !== 'friend' && you === 'b',
       pre: [], pend: -1, anim: null,
-      // Flag peringatan waktu 1x per pemain per game (reset setiap game baru)
       w60: { w: false, b: false },
       w10: { w: false, b: false }
     };
@@ -2602,7 +2605,6 @@ window.VC = (function () {
     if (!ms.length) {
       if (myPieceAt(s)) { setSel(s); renderBoard(); }
       else {
-        // Suara langkah ilegal (misal raja sedang skak dan langkah tidak menyelamatkannya)
         playSfx('illegal');
         G.sel = -1; G.targets = []; renderBoard();
       }
@@ -2696,7 +2698,6 @@ window.VC = (function () {
     G.keys.push(posKey(G.pos));
     G.legal = legalMoves(G.pos);
     G.sel = -1; G.targets = []; G.last = Date.now(); G.anim = { from: m.from, to: m.to };
-    // Putar 1 suara sesuai prioritas
     playMoveSound(m, san, isSelf);
     if (S.haptic) buzz(15);
     var st = gameStatus(G.pos, G.keys);
@@ -2733,7 +2734,7 @@ window.VC = (function () {
     }, 320 + Math.floor(Math.random() * 240));
   }
 
-  /* ---------- jam + peringatan waktu 60 detik & 10 detik (1x per pemain per game) ---------- */
+  /* ---------- jam + peringatan waktu ---------- */
   setInterval(function () {
     if (!G || G.over || $('s-game').hidden) return;
     var now = Date.now(), dt = now - G.last; G.last = now;
@@ -2830,7 +2831,7 @@ window.VC = (function () {
     if (G.mode === 'online' && !skipNet) { VC.pvpAct(G.mid, 'end', res, reason).catch(function () {}); return; }
     if (G.timer) clearTimeout(G.timer);
     G.token++; G.thinking = false; G.over = { res: res, reason: reason }; sfAbort();
-    if (reason !== 'mat') playSfx('game_end'); // suara game_end untuk waktu habis / menyerah / remis
+    if (reason !== 'mat') playSfx('game_end');
     renderGame();
     if (G.mode === 'online') {
       VC.unwatch(G.mid);
@@ -2990,7 +2991,7 @@ window.VC = (function () {
   }
 
   /* =====================================================================
-     RIWAYAT PERMAINAN & ULASAN PERMAINAN (Engine Stockfish / Eval Lokal)
+     RIWAYAT PERMAINAN & ULASAN PERMAINAN
      ===================================================================== */
   var HIST_KEY = 'vichess.history.v1';
   var HIST = (function () {
@@ -3088,11 +3089,10 @@ window.VC = (function () {
     if (!b) return;
     histFilter = b.dataset.f;
     $('histTabs').querySelectorAll('.htab').forEach(function (x) { x.classList.toggle('on', x === b); });
-    renderHistory();
+    try { renderHistory(); } catch (er) { console.error(er); }
   });
-  $('histAllBtn').onclick = function () { histShowAll = !histShowAll; renderHistory(); };
+  $('histAllBtn').onclick = function () { histShowAll = !histShowAll; try { renderHistory(); } catch (er) { console.error(er); } };
 
-  /* Algoritma Analisis Evaluasi & Akurasi (mendukung kategori "brilliant") */
   var CAT_INFO = [
     ['brilliant', 'Brilian', '#1baca6', '!!'],
     ['great', 'Luar Biasa', '#5bc0be', '!'],
@@ -3222,7 +3222,6 @@ window.VC = (function () {
 
   function openReview(g) {
     curReviewGame = g;
-    // Saat PENGGUNA mendapat brilliant move, putar brilliant.mp3 1x saja per game
     function maybePlayBrilliant(game) {
       if (!game || !game.review || brilliantPlayedIds[game.id]) return;
       var myKey = game.you === 'w' ? 'w' : 'b';
@@ -3386,4 +3385,5 @@ window.VC = (function () {
   });
 })();
 </script>
-</body></html>
+</body>
+</html>
