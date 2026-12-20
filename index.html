@@ -1560,6 +1560,20 @@ window.VC = (function () {
   }
   function rpc(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; }); }
   function claimEvent(id) { return rpc('claim_event_reward', { p_event: id }); }
+  function histLoad(n) {
+  return sb.from('game_history').select('data').order('ts', { ascending: false }).limit(n || 60).then(function (r) {
+    if (r.error) throw r.error;
+    return r.data.map(function (x) { return x.data; });
+  });
+}
+  function histSave(item) {
+  return sb.auth.getUser().then(function (r) {
+    var u = r.data && r.data.user; if (!u) return;
+    return sb.from('game_history').upsert({ user_id: u.id, id: item.id, ts: item.ts, data: item }, { onConflict: 'user_id,id' }).then(function (q) {
+      if (q.error) throw q.error;
+    });
+  });
+  }
   var chans = {};
   function pvpFind() { return rpc('pvp_find'); }
   function pvpCancel() { return rpc('pvp_cancel').catch(function () {}); }
@@ -1569,7 +1583,7 @@ window.VC = (function () {
   function oppProfile(id) { return sb.from('profiles').select('id,name,elo,title,avatar_url').eq('id', id).single().then(function (r) { if (r.error) throw r.error; return r.data; }); }
   function watch(id, cb) { try { chans[id] = sb.channel('m' + id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matches', filter: 'id=eq.' + id }, function (p) { cb(p.new); }).subscribe(); } catch (e) {} }
   function unwatch(id) { if (chans[id]) { try { sb.removeChannel(chans[id]); } catch (e) {} delete chans[id]; } }
-  return { pvpFind: pvpFind, pvpCancel: pvpCancel, pvpMove: pvpMove, pvpAct: pvpAct, pvpGet: pvpGet, oppProfile: oppProfile, watch: watch, unwatch: unwatch,
+  return { pvpFind: pvpFind, histLoad: histLoad, histSave: histSave, pvpCancel: pvpCancel, pvpMove: pvpMove, pvpAct: pvpAct, pvpGet: pvpGet, oppProfile: oppProfile, watch: watch, unwatch: unwatch,
     init: init, ok: function () { return ready; }, signUp: signUp, signIn: signIn, signOut: signOut, restore: restore, getProfile: getProfile,
     uploadAvatar: uploadAvatar, saveCrowns: saveCrowns, claimEvent: claimEvent, submitBotGame: submitBotGame, leaderboard: leaderboard, errText: errText };
 })();
@@ -2370,7 +2384,10 @@ window.VC = (function () {
   function initial(n) { return (n || '?').trim().charAt(0).toUpperCase() || '?'; }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function saveProfile() { if (guest || !profile || !VC.ok()) return; VC.saveCrowns(profile.crowns || {}); }
+  function saveProfile() {
+  if (guest || !profile || !VC.ok()) return Promise.resolve();
+  return Promise.resolve(VC.saveCrowns(profile.crowns || {}));
+}
   function avInner(p) { return p && p.avatar ? '<img src="' + esc(p.avatar) + '" alt="">' : esc(initial(p ? p.name : '?')); }
   function fmtElo(p, gamesBefore) { var g = gamesBefore === undefined ? p.games : gamesBefore; return p.elo + (g < PROV ? '?' : ''); }
   function newProfile(email, name) { return { email: email, name: name, elo: 800, games: 0, w: 0, d: 0, l: 0, crowns: {}, unlocks: [] }; }
@@ -2447,7 +2464,7 @@ window.VC = (function () {
   }
 
   /* ---------- masuk ---------- */
-  function enterHome() { loadCoach(); syncCoachUI(); show('home'); }
+  function enterHome() { loadCoach(); syncCoachUI(); show('home'); loadHistory(); }
   var authMode = 'login';
   function setMode(m) {
     authMode = m;
@@ -3361,27 +3378,27 @@ window.VC = (function () {
       VC.getProfile().then(function (p) {
         if (!p) return;
         mine.ne = p.elo; mine.delta = p.elo - mine.old; profile = p;
-        if (lastSavedGame) { lastSavedGame.eloAfter = p.elo; lastSavedGame.eloDelta = mine.delta; saveHistoryAll(); }
+        if (lastSavedGame) { lastSavedGame.eloAfter = p.elo; lastSavedGame.eloDelta = mine.delta; saveHistoryAll(lastSavedGame); }
         if (!$('s-result').hidden && lastRes) showResult(lastRes.res, lastRes.reason, lastRes.ec, lastRes.cr, lastRes.gv);
       }).catch(function () {});
       showResult(res, reason, mine, 0, lastSavedGame);
       return;
     }
-    var ec = null, cr = 0;
-    if (G.mode === 'bot' && res === G.you && !G.lv.norate) {
-    cr = G.helps === 0 ? 3 : G.helps <= 3 ? 2 : 1;
-    if (!profile.crowns) profile.crowns = {};
-    if (cr > (profile.crowns[G.lv.id] || 0)) { profile.crowns[G.lv.id] = cr; saveProfile(); }
-    }
+    var ec = null, cr = 0, crownsSaved = Promise.resolve();
+if (G.mode === 'bot' && res === G.you && !G.lv.norate) {
+  cr = G.helps === 0 ? 3 : G.helps <= 3 ? 2 : 1;
+  if (!profile.crowns) profile.crowns = {};
+  if (cr > (profile.crowns[G.lv.id] || 0)) { profile.crowns[G.lv.id] = cr; crownsSaved = saveProfile(); }
+}
 
-    var evId = (G.mode === 'bot' && G.lv && G.lv.event) ? G.lv.event : null;
-    if (evId && cr === 3 && !hasUnlock(evId) && !guest && VC.ok()) {
-    VC.claimEvent(evId).then(function () {
+var evId = (G.mode === 'bot' && G.lv && G.lv.event) ? G.lv.event : null;
+if (evId && cr === 3 && !hasUnlock(evId) && !guest && VC.ok()) {
+  crownsSaved.then(function () { return VC.claimEvent(evId); }).then(function () {
     if (!profile.unlocks) profile.unlocks = [];
     if (profile.unlocks.indexOf(evId) < 0) profile.unlocks.push(evId);
     openEventReward(evId);
-    }).catch(function (e) { toast(VC.errText(e)); });
-    }
+  }).catch(function (e) { toast(VC.errText(e)); });
+}
     if (G.mode === 'rated' && !guest && VC.ok()) {
       var sr = res === 'd' ? 'd' : (res === G.you ? 'w' : 'l');
       var ucis = G.hist.map(function (h) { return uciOf(h.m); }).join(' ');
@@ -3391,7 +3408,7 @@ window.VC = (function () {
       VC.submitBotGame(G.lv.id, sr, G.you, ucis).then(function (d) {
         ec = { old: d.old_elo, ne: d.new_elo, delta: d.delta, g0: d.games - 1 };
         profile.elo = d.new_elo; profile.games = d.games; profile.w = d.wins; profile.d = d.draws; profile.l = d.losses;
-        if (gv) { gv.eloBefore = d.old_elo; gv.eloAfter = d.new_elo; gv.eloDelta = d.delta; saveHistoryAll(); }
+        if (gv) { gv.eloBefore = d.old_elo; gv.eloAfter = d.new_elo; gv.eloDelta = d.delta; saveHistoryAll(gv); }
         if (!$('s-result').hidden && lastRes) showResult(lastRes.res, lastRes.reason, ec, cr, gv);
       }).catch(function (ex) {
         ec = { err: VC.errText(ex) };
@@ -3522,14 +3539,29 @@ window.VC = (function () {
      RIWAYAT PERMAINAN & ULASAN PERMAINAN
      ===================================================================== */
   var HIST_KEY = 'vichess.history.v1';
-  var HIST = (function () {
-    try { var a = JSON.parse(lsGet(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; }
-    catch (e) { return []; }
-  })();
-  var histFilter = 'all', histShowAll = false;
-  var curReviewGame = null, rpIdx = 0;
+var HIST = [];
+var histFilter = 'all', histShowAll = false;
+var curReviewGame = null, rpIdx = 0;
 
-  function saveHistoryAll() { lsSet(HIST_KEY, JSON.stringify(HIST.slice(0, 60))); }
+function readLocalHist() {
+  try { var a = JSON.parse(lsGet(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
+function useServerHist() { return !guest && VC.ok() && profile && profile.id; }
+
+/* item diberikan = simpan ke server; tamu = simpan lokal */
+function saveHistoryAll(item) {
+  if (!useServerHist()) { lsSet(HIST_KEY, JSON.stringify(HIST.slice(0, 60))); return; }
+  if (item) VC.histSave(item).catch(function (e) { console.error('histSave', e); });
+}
+function loadHistory() {
+  HIST = [];
+  if (!useServerHist()) { HIST = readLocalHist(); try { renderHistory(); } catch (e) {} return Promise.resolve(); }
+  try { renderHistory(); } catch (e) {}
+  return VC.histLoad(60).then(function (rows) {
+    HIST = rows; try { renderHistory(); } catch (e) {}
+  }).catch(function (e) { console.error('histLoad', e); toast('Riwayat gagal dimuat dari server.'); });
+}
 
   function saveMatchRecord(res, reason, eloBefore, eloAfter, eloDelta) {
     if (!G || !G.hist.length) return null;
@@ -3562,7 +3594,7 @@ window.VC = (function () {
       review: null
     };
     HIST.unshift(item);
-    saveHistoryAll();
+    saveHistoryAll(item);
     return item;
   }
 
@@ -3742,7 +3774,7 @@ window.VC = (function () {
             end: { w: Math.round(avg(phaseSum.w.end)), b: Math.round(avg(phaseSum.b.end)) }
           }
         };
-        saveHistoryAll();
+        saveHistoryAll(g);
         closeSheet();
         onDone(g);
       }
