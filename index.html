@@ -707,6 +707,10 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
   background-size: 800% 800%;
   background-repeat: no-repeat;
 }
+ 
+ .evr { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 20px 0 4px; }
+.evr img { width: 28%; height: auto; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.4)); }
+.evr img.bd { width: 42%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 
 /* ===== FIX: navbar & tombol Bermain tidak boleh menyusut/hilang ===== */
 .playbar, #navHome, #navMore { flex: none; }
@@ -1106,6 +1110,7 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 
 <script>
 /* ===== ViChess engine: aturan catur, notasi aljabar, bot sederhana ===== */
+/* ===== ViChess engine: aturan catur, notasi aljabar, bot sederhana ===== */
 var FILES = 'abcdefgh';
 var START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 function sqn(s) { return FILES[s & 7] + (8 - (s >> 3)); }
@@ -1444,6 +1449,7 @@ function pickBotMove(pos, lv) {
 </script>
 
 <script>
+/* ===== Klien Supabase ===== */
 window.VC = (function () {
   var INLINE = { url: 'ISI_SUPABASE_URL', key: 'ISI_SUPABASE_ANON_KEY' };
   var sb = null, ready = false;
@@ -1459,7 +1465,8 @@ window.VC = (function () {
   }
   function toClient(row, email) {
     return { id: row.id, email: email || '', name: row.name, elo: row.elo, games: row.games, w: row.wins, d: row.draws, l: row.losses,
-      title: row.title || null, avatar: row.avatar_url || null, crowns: row.crowns || {}, isAdmin: !!row.is_admin, banned: !!row.banned };
+      title: row.title || null, avatar: row.avatar_url || null, crowns: row.crowns || {}, unlocks: row.unlocks || [],
+      isAdmin: !!row.is_admin, banned: !!row.banned };
   }
   var ERR = {
     'Invalid login credentials': 'Email atau kata sandi salah.',
@@ -1469,6 +1476,8 @@ window.VC = (function () {
     'too_fast': 'Terlalu cepat. Tunggu sebentar sebelum menyimpan pertandingan berikutnya.',
     'moves_too_short': 'Catatan langkah terlalu pendek untuk klaim kemenangan.',
     'unknown_bot': 'Bot tidak dikenal.',
+    'unknown_event': 'Event tidak dikenal.',
+    'not_enough_crowns': 'Mahkota belum cukup untuk hadiah ini.',
     'banned': 'Akun ini diblokir oleh admin.',
     'match_over': 'Pertandingan sudah selesai.',
     'not_your_turn': 'Bukan giliranmu.',
@@ -1550,6 +1559,7 @@ window.VC = (function () {
     });
   }
   function rpc(fn, args) { return sb.rpc(fn, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; }); }
+  function claimEvent(id) { return rpc('claim_event_reward', { p_event: id }); }
   var chans = {};
   function pvpFind() { return rpc('pvp_find'); }
   function pvpCancel() { return rpc('pvp_cancel').catch(function () {}); }
@@ -1561,11 +1571,12 @@ window.VC = (function () {
   function unwatch(id) { if (chans[id]) { try { sb.removeChannel(chans[id]); } catch (e) {} delete chans[id]; } }
   return { pvpFind: pvpFind, pvpCancel: pvpCancel, pvpMove: pvpMove, pvpAct: pvpAct, pvpGet: pvpGet, oppProfile: oppProfile, watch: watch, unwatch: unwatch,
     init: init, ok: function () { return ready; }, signUp: signUp, signIn: signIn, signOut: signOut, restore: restore, getProfile: getProfile,
-    uploadAvatar: uploadAvatar, saveCrowns: saveCrowns, submitBotGame: submitBotGame, leaderboard: leaderboard, errText: errText };
+    uploadAvatar: uploadAvatar, saveCrowns: saveCrowns, claimEvent: claimEvent, submitBotGame: submitBotGame, leaderboard: leaderboard, errText: errText };
 })();
 </script>
 
 <script>
+/* ===== Aplikasi utama ===== */
 (function () {
   'use strict';
 
@@ -1741,14 +1752,13 @@ window.VC = (function () {
   var vscLvId = 'pemula';
   var vscCol = 'w';
 
-  /* FIX: fungsi yang sebelumnya TIDAK ADA (penyebab tombol Tamu error) */
   function coachKey() { return COACH_KEY; }
   function loadCoach() {
     var v = lsGet(coachKey());
     if (v && COACHES.some(function (c) { return c.id === v; })) coachSelId = v;
   }
 
-  /* Controller Rive + Lip-sync (scan teks -> viseme, gaya tester) */
+  /* Controller Rive + Lip-sync (scan teks -> viseme) */
   var activeRive = null, activeVo = null;
   var lipToken = 0, lipTimer = 0, lipPrev = null, lipReuse = [], lipFake = null;
 
@@ -1762,16 +1772,14 @@ window.VC = (function () {
     hikaru: 'greeting_happy'
   };
 
-  // bentuk mulut palsu (relatif ke lebar kanvas)
   var MOUTH_SHAPES = {
     A: { w: 0.10, h: 0.015 }, B: { w: 0.11, h: 0.030 }, C: { w: 0.13, h: 0.050 },
     D: { w: 0.16, h: 0.085 }, E: { w: 0.09, h: 0.070 }, F: { w: 0.07, h: 0.055 },
     G: { w: 0.11, h: 0.025 }, H: { w: 0.12, h: 0.040 }, X: { w: 0.10, h: 0.010 }
   };
-  var MOUTH_Y = 62;   // posisi Y mulut palsu (%)
-  var MOUTH_S = 1;    // skala mulut palsu
+  var MOUTH_Y = 62;
+  var MOUTH_S = 1;
 
-  /* ----- teks -> urutan viseme [{v, w}] ----- */
   function textToVisemes(text) {
     var s = String(text || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z\s.,!?;:\-]/g, ' ');
     var out = [], i = 0;
@@ -1806,7 +1814,6 @@ window.VC = (function () {
     return out;
   }
 
-  /* ----- mulut palsu (overlay DOM) ----- */
   function fakeMouthShow(v) {
     if (!lipFake) return;
     if (v === 'X') { lipFake.classList.remove('open'); return; }
@@ -1818,13 +1825,12 @@ window.VC = (function () {
   }
   function fakeMouthHide() { if (lipFake) lipFake.classList.remove('open'); }
 
-  /* ----- tampilkan satu viseme: animasi asli -> reuse -> mulut palsu ----- */
   function showViseme(inst, v) {
     if (!inst) return;
     var names = inst.animationNames || [];
     var name = 'visemes_' + v;
 
-    if (names.indexOf(name) >= 0) {                 // layer 1: animasi visemes_* asli
+    if (names.indexOf(name) >= 0) {
       fakeMouthHide();
       try {
         if (lipPrev && lipPrev !== name) inst.stop(lipPrev);
@@ -1833,7 +1839,7 @@ window.VC = (function () {
       } catch (e) {}
       return;
     }
-    if (lipReuse.length) {                          // layer 2: reuse animasi mulut lain
+    if (lipReuse.length) {
       fakeMouthHide();
       if (v === 'X') {
         try { if (lipPrev) inst.stop(lipPrev); } catch (e) {}
@@ -1848,10 +1854,9 @@ window.VC = (function () {
       } catch (e) {}
       return;
     }
-    fakeMouthShow(v);                               // layer 3: mulut palsu
+    fakeMouthShow(v);
   }
 
-  /* ----- jalankan urutan viseme (setTimeout per langkah = msPer x bobot) ----- */
   function runLipSync(coach, inst, container) {
     if (!LIPSYNC_ENABLED || !coach.msPerSound || !coach.say) return;
     var names = inst.animationNames || [];
@@ -2077,6 +2082,7 @@ window.VC = (function () {
 
   /* ---------- daftar bot ---------- */
   var CATS = [
+    { id: 'bots_special', name: 'Bot Spesial' },
     { id: 'pemula', name: 'Pemula' },
     { id: 'menengah', name: 'Menengah' },
     { id: 'lanjutan', name: 'Lanjutan' },
@@ -2146,7 +2152,7 @@ window.VC = (function () {
       q: 4,
       av: {}
     },
-        {
+    {
       id: 'mrbeast',
       name: 'MrBeast',
       elo: 1100,
@@ -2192,6 +2198,18 @@ window.VC = (function () {
       avatarUrl: 'https://vichess-assets.visora.my.id/bots_avatars/Anatoly.png',
       av: {}
     },
+    {
+      id: 'frosty',
+      name: 'Frosty',
+      elo: 1350,
+      cat: 'bots_special',
+      flag: '🇺🇸',
+      say: 'A-aku... HIDUP!!!!!! AHH!!!!!!',
+      avatarUrl: 'https://vichess-assets.visora.my.id/bots_avatars/Frosty.png',
+      event: 'frosty',
+      depth: 2, noise: 10, rand: 0, q: 2,
+      av: {}
+    },
     ext(B('clown', 'The Clown', 300, 'pemula', 'Honk honk! Siap-siap tertawa!', 1, 300, 0.6, 0, {}), { file: 'The_Clown', flag: '', norate: true }),
     B('bima', 'Bima', 400, 'pemula', 'Hai, aku Bima! Ayo main!', 1, 220, 0.40, 0, {}),
     B('sari', 'Sari', 500, 'pemula', 'Halo, aku Sari. Semoga beruntung!', 1, 180, 0.30, 0, {}),
@@ -2217,7 +2235,40 @@ window.VC = (function () {
     { id: 'stockfish', name: 'Stockfish 19', file: 'Stockfish-25', elo: 3400, cat: 'mesin', engine: 'sf', flag: '', level: 25, sub: 'Level 25 · NNUE',
       say: 'Stockfish 19 NNUE, level 25. Semoga berhasil!' }
   ];
-  var LV = BOTS.filter(function (b) { return b.engine !== 'sf' && !b.norate; });
+  /* Bot event (Frosty) tidak ikut mode berating */
+  var LV = BOTS.filter(function (b) { return b.engine !== 'sf' && !b.norate && !b.event; });
+
+  /* ---------- EVENT SPESIAL (Frosty) ---------- */
+  var FROST = CONFIG.baseUrl + '/raw/customable/in_game/piece/frost_texture/';
+  var EVENTS = {
+    frosty: {
+      name: 'Frosty',
+      bg: FROST + 'event_background/background.png',
+      board: FROST + 'chess_table/frosty_table-1.png',
+      pieces: FROST + 'pieces/',
+      pieceList: ['wp', 'wn', 'wb', 'wr', 'wq', 'wk', 'bp', 'bn', 'bb', 'br', 'bq', 'bk']
+    }
+  };
+  var evtActive = null;   // event yang sedang aktif di papan permainan
+  var evtBg = null;       // latar override (saat pilih bot / bermain)
+
+  function hasUnlock(id) { return !!(profile && profile.unlocks && profile.unlocks.indexOf(id) >= 0); }
+  function paintBg() {
+    var a = $('app'), url = evtBg || pick(BGS, S.bg)[4] || null;
+    if (url) {
+      a.style.backgroundImage = 'url("' + url + '")';
+      a.style.backgroundSize = 'cover';
+      a.style.backgroundPosition = 'center';
+    } else a.style.backgroundImage = '';
+  }
+  function setEventBg(url) { evtBg = url || null; paintBg(); }
+  function openEventReward(id) {
+  var E = EVENTS[id];
+  openSheet('<h3>Hadiah ' + esc(E.name) + '!</h3><p class="sub">Kamu mengalahkan ' + esc(E.name) + ' dengan sempurna (3 mahkota). Tema Frosty terbuka di Corak.</p>' +
+    '<div class="evr"><img src="' + E.pieces + 'bq.png" alt="Menteri hitam"><img class="bd" src="' + E.board + '" alt="Papan"><img src="' + E.pieces + 'wq.png" alt="Menteri putih"></div>' +
+    '<div class="btns"><button class="btn" data-a="ok">Mantap!</button></div>',
+    { bind: function (r) { r.querySelector('[data-a="ok"]').onclick = closeSheet; } });
+}
 
   /* ---------- avatar bot & mahkota ---------- */
   var AVURL = CONFIG.baseUrl + CONFIG.paths.botsAvatars;
@@ -2322,39 +2373,43 @@ window.VC = (function () {
   function saveProfile() { if (guest || !profile || !VC.ok()) return; VC.saveCrowns(profile.crowns || {}); }
   function avInner(p) { return p && p.avatar ? '<img src="' + esc(p.avatar) + '" alt="">' : esc(initial(p ? p.name : '?')); }
   function fmtElo(p, gamesBefore) { var g = gamesBefore === undefined ? p.games : gamesBefore; return p.elo + (g < PROV ? '?' : ''); }
-  function newProfile(email, name) { return { email: email, name: name, elo: 800, games: 0, w: 0, d: 0, l: 0, crowns: {} }; }
+  function newProfile(email, name) { return { email: email, name: name, elo: 800, games: 0, w: 0, d: 0, l: 0, crowns: {}, unlocks: [] }; }
   var toastT = null;
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, Math.max(2200, String(msg).length * 55));
   }
 
-  /* Bidak Default dari /raw/color_piece_{warna}_{bidak}.svg */
+  /* Bidak: Event (Frosty) > Kayu > Standar > SVG bawaan */
   var PIECE_NAMES = { p: 'pawn', r: 'rook', n: 'knight', b: 'bishop', q: 'queen', k: 'king' };
   var WOOD_PIECE_BASE = 'https://vichess-assets.visora.my.id/raw/customable/in_game/piece/wood_texture';
 
   function pcSvg(ch) {
-    var w = isW(ch), t = ch.toLowerCase();
-    if (S.pcs === 'wood') {
-      var folder = w ? 'white_piece' : 'black_piece';
-      var code = (w ? 'w' : 'b') + t;
-      var woodUrl = WOOD_PIECE_BASE + '/' + folder + '/' + code + '.png';
-      return '<img class="pc ' + (w ? 'w' : 'b') + '" src="' + woodUrl + '" alt="" draggable="false">';
-    }
-    if (S.pcs === 'std') {
-      var color = w ? 'white' : 'black';
-      var url = CONFIG.baseUrl + CONFIG.paths.rawPieces + 'color_piece_' + color + '_' + PIECE_NAMES[t] + '.svg';
-      return '<img class="pc ' + (w ? 'w' : 'b') + '" src="' + url + '" alt="" draggable="false">';
-    }
-    return '<svg class="pc ' + (w ? 'w' : 'b') + '" viewBox="0 0 100 100" aria-hidden="true"><use href="#p-' + t + '"/></svg>';
+  var w = isW(ch), t = ch.toLowerCase(), code = (w ? 'w' : 'b') + t;
+  var E = evtActive || (S.pcs === 'frost' ? EVENTS.frosty : null);
+  if (E && E.pieceList.indexOf(code) >= 0)
+    return '<img class="pc ' + (w ? 'w' : 'b') + '" src="' + E.pieces + code + '.png" alt="" draggable="false">';
+  var style = E ? 'std' : S.pcs;
+  if (style === 'wood') {
+    var woodUrl = WOOD_PIECE_BASE + '/' + (w ? 'white_piece' : 'black_piece') + '/' + code + '.png';
+    return '<img class="pc ' + (w ? 'w' : 'b') + '" src="' + woodUrl + '" alt="" draggable="false">';
   }
-
+  if (style === 'std') {
+    var url = CONFIG.baseUrl + CONFIG.paths.rawPieces + 'color_piece_' + (w ? 'white' : 'black') + '_' + PIECE_NAMES[t] + '.svg';
+    return '<img class="pc ' + (w ? 'w' : 'b') + '" src="' + url + '" alt="" draggable="false">';
+  }
+  return '<svg class="pc ' + (w ? 'w' : 'b') + '" viewBox="0 0 100 100" aria-hidden="true"><use href="#p-' + t + '"/></svg>';
+}
 
   /* ---------- layar & lembar ---------- */
   var SCREENS = ['welcome', 'email', 'coach', 'home', 'new', 'bot', 'vscoach', 'game', 'more', 'settings', 'splay', 'slive', 'corak', 'review', 'revplay', 'result'];
   function show(n) {
     if (n !== 'coach') stopCoachGreeting();
     SCREENS.forEach(function (s) { $('s-' + s).hidden = (s !== n); });
+    /* event Frosty: hanya aktif di layar permainan & hasil */
+    if (n !== 'game' && n !== 'result') evtActive = null;
+    setEventBg(n === 'bot' && botSel && botSel.event ? EVENTS[botSel.event].bg
+      : ((n === 'game' || n === 'result') && evtActive ? evtActive.bg : null));
     if (n === 'home') {
       renderNav('navHome', 'home');
       try { renderHome(); } catch (e) { console.error('renderHome', e); }
@@ -2695,6 +2750,7 @@ window.VC = (function () {
   $('slBack').onclick = function () { show('splay'); };
 
   /* ---------- Corak ---------- */
+  /* kolom: [id, nama, warna terang, warna gelap, urlGambar?, idUnlock?] */
   var BOARDS = [
     ['green', 'Hijau', '#eeeed2', '#769656'],
     ['wood', 'Kayu', '#e6c690', '#9a6535'],
@@ -2705,13 +2761,29 @@ window.VC = (function () {
     ['ice', 'Biru Es', '#dee3e6', '#8ca2ad'],
     ['purple', 'Ungu', '#f0f0f0', '#8877b7'],
     ['blue', 'Biru', '#eaf0fb', '#4f93f5'],
-    ['pink', 'Merah Muda', '#f5eff0', '#ec91a5']
+    ['pink', 'Merah Muda', '#f5eff0', '#ec91a5'],
+    ['frosty', 'Frosty', '#cfe8f5', '#7fb2d6', FROST + 'chess_table/frosty_table-1.png', 'frosty']
   ];
-  var PCS = [['std', 'Standar'], ['wood', 'Kayu']];
-  var BGS = [['def', 'Bawaan', '#262421', '#1b1a18'], ['black', 'Hitam', '#171717', '#0c0c0c'], ['green', 'Hijau Tua', '#202b1e', '#141c12'], ['blue', 'Biru Malam', '#1f2631', '#141a22'], ['brown', 'Cokelat', '#2b2420', '#1d1815']];
+  /* kolom PCS: [id, nama, idUnlock?] */
+  var PCS = [['std', 'Standar'], ['wood', 'Kayu'], ['frost', 'Frosty', 'frosty']];
+  /* kolom BGS: [id, nama, warna1, warna2, urlGambar?, idUnlock?] */
+  var BGS = [
+    ['def', 'Bawaan', '#262421', '#1b1a18'],
+    ['black', 'Hitam', '#171717', '#0c0c0c'],
+    ['green', 'Hijau Tua', '#202b1e', '#141c12'],
+    ['blue', 'Biru Malam', '#1f2631', '#141a22'],
+    ['brown', 'Cokelat', '#2b2420', '#1d1815'],
+    ['frosty', 'Frosty', '#1b2a38', '#0f1a24', FROST + 'event_background/background.png', 'frosty']
+  ];
   var SNDS = [['off', 'Tanpa Bunyi'], ['std', 'Bunyi Langkah']];
   function pick(list, id) { return list.filter(function (x) { return x[0] === id; })[0] || list[0]; }
+  function unlocked(x, i) { return !x[i] || hasUnlock(x[i]); }
   function applyLook() {
+    /* tema terkunci (mis. akun lain) dikembalikan ke bawaan */
+    var lk = pick(BOARDS, S.board); if (lk[5] && !hasUnlock(lk[5])) S.board = 'green';
+    if (S.pcs === 'frost' && !hasUnlock('frosty')) S.pcs = 'std';
+    var lb = pick(BGS, S.bg); if (lb[5] && !hasUnlock(lb[5])) S.bg = 'def';
+
     var bd = pick(BOARDS, S.board), bg = pick(BGS, S.bg);
     ['board', 'cvBoard', 'rpBoard'].forEach(function (id) {
       var el = $(id); if (!el) return;
@@ -2720,6 +2792,7 @@ window.VC = (function () {
     });
     document.documentElement.style.setProperty('--bg', bg[2]);
     document.documentElement.style.setProperty('--bg-deep', bg[3]);
+    paintBg();
   }
   var ckTab = 'board', ckBack = 'more';
   function openCorak(from) { ckBack = from; show('corak'); }
@@ -2742,14 +2815,14 @@ window.VC = (function () {
     };
 
     if (ckTab === 'board') {
-      html = '<h5 class="csec">STANDAR</h5><div class="cgrid">' + BOARDS.map(function (x) {
+      html = '<h5 class="csec">STANDAR</h5><div class="cgrid">' + BOARDS.filter(function (x) { return unlocked(x, 5); }).map(function (x) {
         var sw = x[4]
           ? '<span class="swb" style="display:block;background-image:url(\'' + x[4] + '\');background-size:cover;background-position:center;aspect-ratio:1/1"></span>'
           : '<span class="swb bd-' + x[0] + '" style="--sq-l:' + x[2] + ';--sq-d:' + x[3] + '"><i class="sq l"></i><i class="sq d"></i><i class="sq d"></i><i class="sq l"></i></span>';
         return tile(x[0], S.board, sw, x[1]);
       }).join('') + '</div>';
     } else if (ckTab === 'pcs') {
-      html = '<h5 class="csec">GAYA BIDAK</h5><div class="cgrid wide">' + PCS.map(function (x) {
+      html = '<h5 class="csec">GAYA BIDAK</h5><div class="cgrid wide">' + PCS.filter(function (x) { return unlocked(x, 2); }).map(function (x) {
         var oldP = S.pcs;
         S.pcs = x[0];
         var inner = '<span class="swp pcs-' + x[0] + '" style="--sq-l:#eeeed2;--sq-d:#769656"><i class="sq l">' + pcSvg('N') + '</i><i class="sq d">' + pcSvg('n') + '</i></span>';
@@ -2757,7 +2830,7 @@ window.VC = (function () {
         return '<div>' + tile(x[0], S.pcs, inner, x[1]) + '<div class="cnm">' + x[1] + '</div></div>';
       }).join('') + '</div>';
     } else if (ckTab === 'bg') {
-      html = '<h5 class="csec">LATAR BELAKANG</h5><div class="cgrid wide">' + BGS.map(function (x) {
+      html = '<h5 class="csec">LATAR BELAKANG</h5><div class="cgrid wide">' + BGS.filter(function (x) { return unlocked(x, 5); }).map(function (x) {
         return '<div>' + tile(x[0], S.bg, '<span class="swb" style="display:block;background:linear-gradient(135deg,' + x[2] + ' 55%,' + x[3] + ' 55%);aspect-ratio:2/1.25"></span>', x[1]) + '<div class="cnm">' + x[1] + '</div></div>';
       }).join('') + '</div>';
     } else {
@@ -2783,7 +2856,6 @@ window.VC = (function () {
     });
 
     var b = pick(BOARDS, S.board);
-    /* FIX: fromFEN() mengembalikan objek; papan 1 dimensi ada di .board (64 sel) */
     var demo = fromFEN(START_FEN).board;
     var bh = '';
     for (var r = 0; r < 8; r++) {
@@ -2797,22 +2869,23 @@ window.VC = (function () {
     applyBoardImg($('cvBoard'), b, false);
   }
 
+  /* potongan gambar papan dihitung dari posisi visual (urutan DOM), jadi benar juga saat papan dibalik */
   function applyBoardImg(boardEl, bd, flip) {
-  if (!boardEl) return;
-  var url = bd && bd[4];
-  boardEl.querySelectorAll('.sq').forEach(function (sq, i) {
-    var col = i & 7, row = i >> 3;   // posisi visual, bukan data-s
-    if (url) {
-      sq.classList.add('img-sq');
-      sq.style.backgroundImage = 'url("' + url + '")';
-      sq.style.backgroundPosition = ((col / 7) * 100) + '% ' + ((row / 7) * 100) + '%';
-    } else {
-      sq.classList.remove('img-sq');
-      sq.style.backgroundImage = '';
-      sq.style.backgroundPosition = '';
-    }
-  });
-}
+    if (!boardEl) return;
+    var url = bd && bd[4];
+    boardEl.querySelectorAll('.sq').forEach(function (sq, i) {
+      var col = i & 7, row = i >> 3;
+      if (url) {
+        sq.classList.add('img-sq');
+        sq.style.backgroundImage = 'url("' + url + '")';
+        sq.style.backgroundPosition = ((col / 7) * 100) + '% ' + ((row / 7) * 100) + '%';
+      } else {
+        sq.classList.remove('img-sq');
+        sq.style.backgroundImage = '';
+        sq.style.backgroundPosition = '';
+      }
+    });
+  }
 
   /* ---------- permainan baru ---------- */
   $('ngBack').onclick = function () { show('home'); };
@@ -2923,6 +2996,7 @@ window.VC = (function () {
     };
     $('gKind').textContent = o.mode === 'online' ? 'Online · Dinilai' : o.mode === 'rated' ? 'Dinilai' : 'Tidak dinilai';
     $('acUndo').hidden = o.mode === 'rated' || o.mode === 'online';
+    evtActive = (o.lv && o.lv.event && EVENTS[o.lv.event]) ? EVENTS[o.lv.event] : null;
     show('game'); renderGame();
     if (o.mode === 'online') { G.mid = o.mid; G.oppAv = o.oppAv; onlineBoot(o.row); return; }
     if (botTurn()) scheduleBot();
@@ -2976,7 +3050,8 @@ window.VC = (function () {
     }
     $('board').innerHTML = html;
     applyLook();
-    applyBoardImg($('board'), pick(BOARDS, S.board), G.flip);
+    var bdSel = evtActive ? ['ev', '', '', '', evtActive.board] : pick(BOARDS, S.board);
+    applyBoardImg($('board'), bdSel, G.flip);
     var an = G.anim;
     if (an) {
       G.anim = null;
@@ -3294,9 +3369,18 @@ window.VC = (function () {
     }
     var ec = null, cr = 0;
     if (G.mode === 'bot' && res === G.you && !G.lv.norate) {
-      cr = G.helps === 0 ? 3 : G.helps <= 3 ? 2 : 1;
-      if (!profile.crowns) profile.crowns = {};
-      if (cr > (profile.crowns[G.lv.id] || 0)) { profile.crowns[G.lv.id] = cr; saveProfile(); }
+    cr = G.helps === 0 ? 3 : G.helps <= 3 ? 2 : 1;
+    if (!profile.crowns) profile.crowns = {};
+    if (cr > (profile.crowns[G.lv.id] || 0)) { profile.crowns[G.lv.id] = cr; saveProfile(); }
+    }
+
+    var evId = (G.mode === 'bot' && G.lv && G.lv.event) ? G.lv.event : null;
+    if (evId && cr === 3 && !hasUnlock(evId) && !guest && VC.ok()) {
+    VC.claimEvent(evId).then(function () {
+    if (!profile.unlocks) profile.unlocks = [];
+    if (profile.unlocks.indexOf(evId) < 0) profile.unlocks.push(evId);
+    openEventReward(evId);
+    }).catch(function (e) { toast(VC.errText(e)); });
     }
     if (G.mode === 'rated' && !guest && VC.ok()) {
       var sr = res === 'd' ? 'd' : (res === G.you ? 'w' : 'l');
