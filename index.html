@@ -379,10 +379,13 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 
 /* ===== Corak, bidak kayu, papan kayu, seret bidak ===== */
 #board { touch-action: none; }
-.bd-wood .sq.l { background: repeating-linear-gradient(90deg, rgba(150,100,40,.08) 0 3px, transparent 3px 9px), linear-gradient(135deg, #f2d9a8, #e6c690 45%, #efd4a0 70%, #e2c08a); }
-.bd-wood .sq.d { background: repeating-linear-gradient(90deg, rgba(50,25,8,.14) 0 2px, transparent 2px 8px), linear-gradient(135deg, #b47e48, #9a6535 50%, #a97240 75%, #8f5d30); }
-.pcs-wood .pc.w { fill: url(#wdW); stroke: #6b4a22; color: #8a6232; }
-.pcs-wood .pc.b { fill: url(#wdB); stroke: #24140a; color: #c29a62; }
+.bd-wood, .bd-wood2, .bd-wood3 { background-size: 100% 100%; background-repeat: no-repeat; }
+.bd-wood { background-image: url('https://vichess-assets.visora.my.id/raw/customable/in_game/piece/wood_texture/chess_table/wood_table-1.png'); }
+.bd-wood2 { background-image: url('https://vichess-assets.visora.my.id/raw/customable/in_game/piece/wood_texture/chess_table/wood_table-2.png'); }
+.bd-wood3 { background-image: url('https://vichess-assets.visora.my.id/raw/customable/in_game/piece/wood_texture/chess_table/wood_table-3.png'); }
+.bd-wood .sq, .bd-wood2 .sq, .bd-wood3 .sq { background: transparent; }
+.swb.bd-wood, .swb.bd-wood2, .swb.bd-wood3 { position: relative; }
+.swb.bd-wood .sq, .swb.bd-wood2 .sq, .swb.bd-wood3 .sq { visibility: hidden; }
 #ghost { position: fixed; z-index: 70; pointer-events: none; filter: drop-shadow(0 8px 8px rgba(0,0,0,.45)); }
 #ghost .pc { width: 100%; height: 100%; }
 .sq.lift .pc { opacity: .3; }
@@ -1000,6 +1003,6 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 <script src="lib/vichess-client.js"></script>
 
 <script src="lib/stockfish.js"></script>
-<script src="lib/app.js"></script>
+<script src="lib/app.js?v=bot-category-order-20261220-wood-theme"></script>
 </body>
 </html>
