@@ -4,6 +4,8 @@ const CAT = { brilliant: 'Brilian', great: 'Luar Biasa', best: 'Terbaik', excell
 const SAN = /^(O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?)[+#]?$/;
 const SQ = /^[a-h][1-8]$/;
 
+const MODEL = 'liquid/lfm-3-1.7b:free';
+
 const VOICES = {
   mittens: '4877abd965af4a9abaaaf124e3619115',
   hikaru: '9da64266c5634d958913d5220a09e6a1',
@@ -19,7 +21,67 @@ const LINES = {
   draw: "It's a draw! Let's see which moves could be better."
 };
 
-const MODEL = 'liquid/lfm-3-1.7b:free';
+/* ---------- fallback tanpa AI (tetap dibacakan TTS) ---------- */
+const WORDS = {
+  en: {
+    P: { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', p: 'pawn' },
+    to: 'to', takes: 'takes', promo: 'promoting to', oo: 'castles kingside', ooo: 'castles queenside',
+    check: ', check', mate: ', checkmate'
+  },
+  id: {
+    P: { K: 'raja', Q: 'menteri', R: 'benteng', B: 'gajah', N: 'kuda', p: 'pion' },
+    to: 'ke', takes: 'memakan', promo: 'promosi menjadi', oo: 'rokade pendek', ooo: 'rokade panjang',
+    check: ', skak', mate: ', skakmat'
+  }
+};
+
+function sanWords(san, lang) {
+  const W = WORDS[lang];
+  const tail = san.endsWith('#') ? W.mate : san.endsWith('+') ? W.check : '';
+  const core = san.replace(/[+#]$/, '');
+  if (core === 'O-O-O') return W.ooo + tail;
+  if (core === 'O-O') return W.oo + tail;
+  const m = /^([KQRBN])?[a-h]?[1-8]?(x)?([a-h][1-8])(?:=([QRBN]))?$/.exec(core);
+  if (!m) return san;
+  const piece = W.P[m[1] || 'p'];
+  let s = m[2] ? `${piece} ${W.takes} ${m[3]}` : `${piece} ${W.to} ${m[3]}`;
+  if (m[4]) s += `, ${W.promo} ${W.P[m[4]]}`;
+  return s + tail;
+}
+
+const FB_CAT = {
+  en: {
+    brilliant: "That's a brilliant move!", great: 'Great move!', best: "That's the best move.",
+    excellent: 'Excellent move.', good: "That's a good move.", book: "That's a standard book move.",
+    inaccuracy: "That's a bit inaccurate.", mistake: "That's a mistake.",
+    miss: 'That missed a big chance.', blunder: "That's a blunder."
+  },
+  id: {
+    brilliant: 'Langkah yang brilian!', great: 'Langkah luar biasa!', best: 'Itu langkah terbaik.',
+    excellent: 'Langkah bagus sekali.', good: 'Langkah yang bagus.', book: 'Itu langkah teori yang umum.',
+    inaccuracy: 'Langkah ini kurang tepat.', mistake: 'Langkah ini sebuah kesalahan.',
+    miss: 'Langkah ini melewatkan peluang besar.', blunder: 'Itu blunder.'
+  }
+};
+
+function fallbackText(f, english) {
+  const lang = english ? 'en' : 'id';
+  const me = f.player === 'me';
+  const hasBest = SAN.test(f.best) && f.best !== f.san;
+  const bestLine = hasBest
+    ? (english ? `The best move was ${sanWords(f.best, lang)}.` : `Langkah terbaiknya adalah ${sanWords(f.best, lang)}.`)
+    : '';
+  if (f.mode === 'best' && bestLine) return bestLine;
+
+  const who = english ? (me ? 'You' : 'Your opponent') : (me ? 'Kamu' : 'Lawanmu');
+  const verb = english ? 'played' : 'memainkan';
+  const out = [`${who} ${verb} ${sanWords(f.san, lang)}.`, FB_CAT[lang][f.cat]];
+  if (bestLine) out.push(bestLine);
+  if (f.mode === 'why' && SAN.test(f.reply)) {
+    out.push(english ? `The strongest reply is ${sanWords(f.reply, lang)}.` : `Balasan terkuatnya ${sanWords(f.reply, lang)}.`);
+  }
+  return out.filter(Boolean).join(' ').slice(0, 400);
+}
 
 const prompt = (coach, english) =>
   `You are ${coach}, a friendly chess coach talking directly to your student. ` +
@@ -61,6 +123,30 @@ async function speak(text, voice) {
   }
 }
 
+/* balikin teks AI, atau '' kalau gagal apa pun alasannya */
+async function askAI(coach, english, facts) {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) { console.error('ai: missing OPENROUTER_API_KEY'); return ''; }
+  try {
+    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        model: process.env.OPENROUTER_MODEL || MODEL,
+        max_tokens: 600,
+        messages: [{ role: 'system', content: prompt(coach, english) }, { role: 'user', content: facts }]
+      })
+    });
+    if (!r.ok) { console.error('ai', r.status); return ''; }
+    const d = await r.json();
+    return String(d.choices?.[0]?.message?.content || '').trim().slice(0, 400);
+  } catch (e) {
+    console.error('ai', e);
+    return '';
+  }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
@@ -80,29 +166,15 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ text, audio: await speak(text, voice) });
   }
 
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) return res.status(500).json({ error: 'missing_api_key' });
   const facts = buildFacts(b.facts);
   if (!facts) return res.status(400).json({ error: 'bad_facts' });
 
-  try {
-    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || MODEL,
-        max_tokens: 600,
-        messages: [{ role: 'system', content: prompt(coach, !!voice) }, { role: 'user', content: facts }]
-      })
-    });
-    if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: 'ai_error' });
-    const d = await r.json();
-    const text = String(d.choices?.[0]?.message?.content || '').trim().slice(0, 400);
-    if (!text) return res.status(502).json({ error: 'empty' });
-    return res.status(200).json({ text, audio: await speak(text, voice) });
-  } catch (e) {
-    console.error(e);
-    return res.status(504).json({ error: 'timeout' });
+  const english = !!voice;
+  let text = await askAI(coach, english, facts);
+  let fallback = false;
+  if (!text) {
+    text = fallbackText(b.facts, english);
+    fallback = true;
   }
+  return res.status(200).json({ text, fallback, audio: await speak(text, voice) });
 };
