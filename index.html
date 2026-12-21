@@ -2479,7 +2479,7 @@ window.VC = (function () {
   $('btnEmail').onclick = function () { setMode('signup'); show('email'); };
   $('modeTog').onclick = function () { setMode(authMode === 'login' ? 'signup' : 'login'); };
   $('emBack').onclick = function () { show('welcome'); };
-  $('btnGuest').onclick = function () { guest = true; profile = newProfile('', 'Tamu'); enterHome(); };
+  $('btnGuest').onclick = function () { guest = true; profile = newProfile('', 'Tamu'); lsSet(HIST_KEY, '[]'); resetSession(); enterHome(); };
   $('pwTog').onclick = function () {
     var i = $('inPass'), sh = i.type === 'password';
     i.type = sh ? 'text' : 'password'; $('pwTog').textContent = sh ? 'Sembunyi' : 'Lihat';
@@ -2500,8 +2500,8 @@ window.VC = (function () {
     job.then(function (go) {
       if (!go) return;
       return VC.getProfile().then(function (p) {
-        guest = false; profile = p; $('inPass').value = '';
-        if (isSignup) { loadCoach(); openCoachScreen('home'); }
+        guest = false; profile = p; $('inPass').value = ''; resetSession();
+        if (isSignup) { loadCoach(); loadHistory(); openCoachScreen('home'); }
         else enterHome();
       });
     }).catch(function (ex) { err.textContent = VC.errText(ex); }).then(function () { btn.disabled = false; });
@@ -2533,7 +2533,7 @@ window.VC = (function () {
       '<button class="btn ghost" data-a="out">' + (guest ? 'Kembali ke awal' : 'Keluar') + '</button></div>',
       {
         bind: function (root) {
-          root.querySelector('[data-a="out"]').onclick = function () { closeSheet(); VC.signOut(); profile = null; guest = false; show('welcome'); };
+          root.querySelector('[data-a="out"]').onclick = function () { closeSheet(); VC.signOut(); profile = null; guest = false; resetSession(); show('welcome'); };
           var pic = root.querySelector('[data-a="pic"]'), inp = root.querySelector('#picIn');
           if (pic) {
             pic.onclick = function () { inp.click(); };
@@ -2603,7 +2603,7 @@ window.VC = (function () {
 
   function logout() {
     confirmSheet('Keluar?', guest ? 'Kamu akan kembali ke layar awal.' : 'Kamu akan keluar dari akun ini di perangkat ini.', 'Keluar', function () {
-      VC.signOut(); profile = null; guest = false; show('welcome');
+      VC.signOut(); profile = null; guest = false; resetSession(); show('welcome');
     });
   }
   function pickSheet(title, sub, opts, cur, onPick) {
@@ -3548,6 +3548,14 @@ function readLocalHist() {
   catch (e) { return []; }
 }
 function useServerHist() { return !guest && VC.ok() && profile && profile.id; }
+function resetSession() {
+  HIST = [];
+  histFilter = 'all'; histShowAll = false;
+  lastSavedGame = null; lastRes = null; curReviewGame = null;
+  botSel = null; botCol = 'w'; botDlgSeen = false;
+  try { $('histTabs').querySelectorAll('.htab').forEach(function (x) { x.classList.toggle('on', x.dataset.f === 'all'); }); } catch (e) {}
+  try { renderHistory(); } catch (e) {}
+}
 
 /* item diberikan = simpan ke server; tamu = simpan lokal */
 function saveHistoryAll(item) {
