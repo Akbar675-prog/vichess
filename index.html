@@ -1879,7 +1879,8 @@ window.VC = (function () {
     },
     {
       id: 'levy', name: 'Levy', file: 'Levy.png',
-      say: '',
+      say: "Hey, it's Levy, GothamChess! Ready to play? Pick your color and let's go.",
+      msPerSound: 55,
       rive: true,
       vo: '',
       visemes: []
@@ -2044,7 +2045,33 @@ window.VC = (function () {
     step();
   }
 
+  var VOICED = ['magnus', 'hikaru', 'mittens', 'levy'], voiceSeq = 0, lineCache = {};
+
+  function apiCoach(body) {
+    return fetch('/api/coach/review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function playVoice(src) {
+    if (isMuted) return;
+    if (activeVo) { try { activeVo.pause(); } catch (e) {} }
+    activeVo = new Audio(src);
+    var p = activeVo.play();
+    if (p && p.catch) p.catch(function (e) { console.warn('voice', e); });
+  }
+  function speakLine(coach, line) {
+    if (isMuted || VOICED.indexOf(coach.id) < 0) return;
+    var seq = voiceSeq, k = coach.id + ':' + line;
+    lineCache[k] = lineCache[k] || apiCoach({ coach: coach.name, line: line });
+    lineCache[k].then(function (d) {
+      if (seq === voiceSeq && d.audio) playVoice('data:audio/mpeg;base64,' + d.audio);
+    }).catch(function (e) { delete lineCache[k]; console.error('voice', e); });
+  }
+
   function stopCoachGreeting() {
+    voiceSeq++;
     lipToken++;
     if (lipTimer) { clearTimeout(lipTimer); lipTimer = 0; }
     lipPrev = null; lipReuse = []; lipFake = null;
@@ -2131,16 +2158,9 @@ window.VC = (function () {
     }
   }
 
-  function startCoachVo(coach) {
-    if (!coach.vo || isMuted) return;
-    if (activeVo) { try { activeVo.pause(); } catch (e) {} }
-    try {
-      var audio = new Audio(coach.vo);
-      activeVo = audio;
-      audio.onerror = function () {};
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () {});
-    } catch (e) {}
+    function startCoachVo(coach) {
+    if (coach.vo) playVoice(coach.vo);
+    else speakLine(coach, 'greet');
   }
 
   function openCoachScreen(from) {
@@ -3782,7 +3802,10 @@ if (evId && cr === 3 && !hasUnlock(evId) && !guest && VC.ok()) {
     else rt.innerHTML = '';
     var c = coachById(coachSelId);
     $('resCoachAv').innerHTML = '<img class="avsvg" src="' + coachImgUrl(c) + '" alt="' + esc(c.name) + '">';
-    $('resCoachMsg').textContent = draw ? 'Permainan berakhir imbang! Mari kita lihat langkah mana yang bisa ditingkatkan.' : won ? 'Anda menang! Kerja bagus. Mari kita ulas permainannya bersama.' : 'Tidak apa-apa, ini kesempatan belajar! Ayo kita ulas bersama.';
+    var line = draw ? 'draw' : won ? 'win' : 'lose';
+    var english = { win: "You won! Great job. Let's review the game together.", lose: "No worries, this is a chance to learn. Let's review it together.", draw: "It's a draw! Let's see which moves could be better." };
+    var indo = { win: 'Anda menang! Kerja bagus. Mari kita ulas permainannya bersama.', lose: 'Tidak apa-apa, ini kesempatan belajar! Ayo kita ulas bersama.', draw: 'Permainan berakhir imbang! Mari kita lihat langkah mana yang bisa ditingkatkan.' };
+    $('resCoachMsg').textContent = (VOICED.indexOf(c.id) >= 0 ? english : indo)[line];
     var rv = $('resReview'), st = $('resSt');
     rv.hidden = !(gv && gv.moves && gv.moves.length);
     if (gv && gv.review) {
@@ -3793,6 +3816,7 @@ if (evId && cr === 3 && !hasUnlock(evId) && !guest && VC.ok()) {
       st.hidden = false;
     } else st.hidden = true;
     show('result');
+    speakLine(c, line);
   }
   $('resClose').onclick = function () { show('home'); };
   $('resAgain').onclick = function () {
@@ -4686,6 +4710,9 @@ function loadHistory() {
   };
   $('rpLast').onclick = function () { rpIdx = 99999; renderRevPlay(); };
 
+  (function () {
+    var NAMA = PID, mode = '', seen = '', cache = {}, timer = null;
+
     var IC = {
       best: 'M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.1 5.5 22l1.7-7.4-5.7-5 7.5-.7z',
       excellent: 'M2 10h4v11H2zM8 21V10l5-8c1.5 0 2.5 1.2 2.2 2.7L14.5 9H20a2 2 0 0 1 2 2.3l-1.5 8a2 2 0 0 1-2 1.7z',
@@ -4751,24 +4778,24 @@ function loadHistory() {
       });
     }
 
-    function askAI(key, facts, coach) {
+        function askAI(key, facts, coach) {
       clearTimeout(timer);
-      if (/^ISI_/.test(AI.key)) return;
-      function paint(t) { if (seen === key && $('crText')) $('crText').textContent = t; }
-      if (cache[key]) { paint(cache[key]); return; }
+      var ck = key + ':' + coach.id, voiced = VOICED.indexOf(coach.id) >= 0;
+      function paint(d) {
+        if (seen !== key || $('s-revplay').hidden) return;
+        if (d.text && $('crText')) $('crText').textContent = d.text;
+        if (d.audio) playVoice('data:audio/mpeg;base64,' + d.audio);
+      }
+      if (cache[ck]) { paint(cache[ck]); return; }
       timer = setTimeout(function () {
-        fetch(AI.url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AI.key },
-          body: JSON.stringify({ model: AI.model, max_tokens: 600, messages: [
-            { role: 'system', content: 'Kamu ' + coach + ', pelatih catur. Balas dalam bahasa Indonesia santai, maksimal 2 kalimat, tanpa markdown. Pakai hanya fakta yang diberikan, jangan mengarang posisi atau ancaman.' },
-            { role: 'user', content: facts }
-          ] })
-        }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-          .then(function (d) {
-            var t = ((d.choices && d.choices[0].message.content) || '').trim();
-            if (t) { cache[key] = t; paint(t); }
-          }).catch(function (e) { console.error('AI coach', e); });
+        apiCoach({ coach: coach.name, facts: facts }).then(function (d) {
+          if (!voiced || d.audio) cache[ck] = d;
+          paint(d);
+        }).catch(function (e) {
+          console.error('AI coach', e);
+          if (voiced) paint({ text: (facts.player === 'me' ? 'You' : 'Your opponent') + ' played ' + facts.san +
+            (facts.best && facts.best !== facts.san ? ', but the best move was ' + facts.best + '.' : ', and that was the best move.') });
+        });
       }, 600);
     }
 
@@ -4834,6 +4861,7 @@ function loadHistory() {
       var ev = g.review.evals[rpIdx] || 0, coach = coachById(coachSelId);
       var evt = Math.abs(ev) > 29000 ? 'Mat' : (ev > 0 ? '+' : '') + (ev / 100).toFixed(2);
       $('crAv').src = coachImgUrl(coach);
+      if (VOICED.indexOf(coach.id) >= 0) text = facts ? '…' : "Ready? Tap Selanjutnya and we'll go through it move by move.";
       $('crSay').innerHTML = '<div class="cr-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
         '<span>' + esc(title) + '</span><em>' + evt + '</em></div><p id="crText">' + esc(text) + '</p>';
       var bar = $('crEval').style;
@@ -4851,7 +4879,8 @@ function loadHistory() {
       }).join('');
       var cur = list.querySelector('.cur');
       if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
-      if (facts) askAI(key, facts, coach.name); else clearTimeout(timer);
+      stopCoachGreeting();
+      if (facts) askAI(key, facts, coach); else clearTimeout(timer);
     };
 
     function go(i) { rpIdx = i; renderRevPlay(); }
