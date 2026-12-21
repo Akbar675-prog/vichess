@@ -747,6 +747,23 @@ select.ep-in { background: #2f2d2a; }
 
 /* ===== FIX: navbar & tombol Bermain tidak boleh menyusut/hilang ===== */
 .playbar, #navHome, #navMore { flex: none; }
+.rp-coach { display:flex; align-items:flex-end; gap:12px; margin-bottom:8px; }
+.rp-coach > img { width:76px; height:76px; object-fit:cover; border-radius:12px; flex:none; }
+.rp-bubble { position:relative; flex:1; min-height:112px; background:#fff; color:#262421; border-radius:14px; padding:10px 12px; }
+.rp-bubble::before { content:''; position:absolute; left:-9px; bottom:18px; border:10px solid transparent; border-left:0; border-right-color:#fff; }
+.rp-t { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:900; }
+.rp-t .rv-ic { margin:0; }
+.rp-t em { margin-left:auto; font-style:normal; background:#eceae4; border-radius:7px; padding:3px 8px; font-size:14px; }
+.rp-bubble p { font-size:14px; line-height:1.35; margin-top:6px; }
+#rpBoard { position:relative; }
+#rpBoard .sq.hasb { overflow:visible; z-index:4; }
+.bdg { position:absolute; top:-7px; right:-7px; width:46%; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:clamp(9px,2.8vw,13px); font-weight:900; z-index:6; box-shadow:0 2px 4px rgba(0,0,0,.4); pointer-events:none; }
+.bdg.lf { right:auto; left:-7px; }
+.bdg.tp { top:1px; }
+.rp-arrows { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3; }
+.rp-ctrls #rpExplain, .rp-ctrls #rpBest { font-size:14px; }
+.rp-ctrls #rpNext { grid-column:span 2; background:var(--green); font-size:18px; }
+.rp-ctrls #rpPrev { grid-column:span 2; }
 </style>
 </head>
 <body>
@@ -1063,6 +1080,28 @@ select.ep-in { background: #2f2d2a; }
         <button id="rpFirst" aria-label="Awal">|&lt;</button>
         <button id="rpPrev" aria-label="Sebelumnya">&lt;</button>
         <button id="rpNext" aria-label="Berikutnya">&gt;</button>
+        <button id="rpLast" aria-label="Akhir">&gt;|</button>
+      </div>
+    </div>
+  </section>
+    <!-- 13. Mode Mulai Ulasan -->
+  <section class="screen sc" id="s-revplay" hidden>
+    <header class="hdr sbar g">
+      <button class="back" id="rpBack" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="ttl"><b>Ulasan Permainan</b><span id="rpSub">-</span></div>
+      <button class="mute-btn" data-mute aria-label="Suara"><svg viewBox="0 0 24 24" fill="currentColor"></svg></button>
+    </header>
+    <div class="g">
+      <div class="rp-coach"><img id="rpCoachAv" alt="Pelatih"><div class="rp-bubble" id="rpSay" aria-live="polite"></div></div>
+      <div class="rp-evalbar"><i id="rpEvalFill"></i></div>
+      <div class="board" id="rpBoard" role="grid" aria-label="Papan ulasan"></div>
+      <div class="moves" id="rpMoves"></div>
+      <div class="rp-ctrls">
+        <button id="rpExplain">Jelaskan</button>
+        <button id="rpBest">★ Terbaik</button>
+        <button id="rpNext">Selanjutnya</button>
+        <button id="rpFirst" aria-label="Awal">|&lt;</button>
+        <button id="rpPrev" aria-label="Sebelumnya">&lt;</button>
         <button id="rpLast" aria-label="Akhir">&gt;|</button>
       </div>
     </div>
@@ -3979,7 +4018,129 @@ function loadHistory() {
   }
   function winProb(cp) { return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); }
 
+  function sfEval(moves, ms) {
+    function run() {
+      return new Promise(function (res, rej) {
+        if (!SF.w) { rej(new Error('mesin belum siap')); return; }
+        var score = 0;
+        var guard = setTimeout(function () {
+          SF.w.postMessage('stop'); SF.w.onmessage = sfOnMsg; rej(new Error('mesin tidak menjawab'));
+        }, ms + 15000);
+        SF.w.onmessage = function (e) {
+          var l = String(e.data), s = /score (cp|mate) (-?\d+)/.exec(l);
+          if (s && !/(lowerbound|upperbound)/.test(l)) {
+            var n = +s[2];
+            score = s[1] === 'cp' ? n : (n > 0 ? 30000 - n : -30000 - n);
+          }
+          var b = /^bestmove\s+(\S+)/.exec(l);
+          if (b) { clearTimeout(guard); SF.w.onmessage = sfOnMsg; res({ cp: score, best: b[1] }); }
+        };
+        SF.w.postMessage('setoption name UCI_LimitStrength value false');
+        SF.w.postMessage('position startpos' + (moves.length ? ' moves ' + moves.join(' ') : ''));
+        SF.w.postMessage('go movetime ' + ms);
+      });
+    }
+    var p = SF.chain.then(run, run);
+    SF.chain = p.then(function () {}, function () {});
+    return p;
+  }
+  /* cadangan kalau Stockfish gagal dimuat */
+  function localEval(pos) {
+    var list = legalMoves(pos), best = list[0], top = -Infinity;
+    orderMoves(list);
+    list.forEach(function (m) {
+      var sc = -search(makeMove(pos, m), 1, -Infinity, -top, 1, 4);
+      if (sc > top) { top = sc; best = m; }
+    });
+    return { cp: top, best: uciOf(best) };
+  }
+
   function runAnalysis(g, onDone) {
+    var pos = fromFEN(START_FEN), list = [pos], mvs = [], ev = [], useSf = false;
+    g.moves.every(function (x) {
+      var m = legalMoves(pos).filter(function (y) { return uciOf(y) === x.uci; })[0];
+      if (!m) return false;
+      pos = makeMove(pos, m); list.push(pos); mvs.push(m); return true;
+    });
+    var total = mvs.length;
+    openSheet('<div class="scan-box"><h3>Memindai Permainan…</h3><p id="scanTxt">Menyiapkan mesin…</p><div class="scan-bar"><i id="scanBar"></i></div></div>', { lock: true });
+
+    function evalAt(i) {
+      var p = list[i];
+      if (!legalMoves(p).length) return Promise.resolve({ cp: inCheck(p) ? -30000 : 0, best: '' });
+      function local() {
+        return new Promise(function (res) { setTimeout(function () { res(localEval(p)); }, 10); });
+      }
+      if (!useSf) return local();
+      var ucis = g.moves.slice(0, i).map(function (x) { return x.uci; });
+      return sfEval(ucis, 300).catch(function () { useSf = false; return local(); });
+    }
+    function scan(i) {
+      if (i > total) return Promise.resolve();
+      return evalAt(i).then(function (r) {
+        ev.push(r);
+        if ($('scanBar')) $('scanBar').style.width = Math.round(i / (total || 1) * 100) + '%';
+        if ($('scanTxt')) $('scanTxt').textContent = i + ' / ' + total + ' langkah';
+        return scan(i + 1);
+      });
+    }
+    function mean(a) {
+      if (!a.length) return 0;
+      var s = 0, h = 0;
+      a.forEach(function (v) { s += v; h += 1 / Math.max(v, 10); });
+      /* gabungan rata-rata biasa + harmonik: blunder lebih terasa */
+      return Math.round((s / a.length + a.length / h) / 2 * 10) / 10;
+    }
+    function build() {
+      var counts = { w: {}, b: {} }, acc = { w: [], b: [] }, steps = [], prevLoss = 0;
+      var ph = { w: { open: [], mid: [], end: [] }, b: { open: [], mid: [], end: [] } };
+      CAT_INFO.forEach(function (c) { counts.w[c[0]] = 0; counts.b[c[0]] = 0; });
+      var evals = list.map(function (p, i) { return p.turn === 'w' ? ev[i].cp : -ev[i].cp; });
+      function clip(v) { return Math.max(-1500, Math.min(1500, v)); }
+
+      mvs.forEach(function (m, i) {
+        var p = list[i], side = p.turn, legal = legalMoves(p);
+        var isBest = uciOf(m) === ev[i].best;
+        var best = ev[i].cp, played = isBest ? best : -ev[i + 1].cp;
+        var loss = Math.max(0, winProb(clip(best)) - winProb(clip(played)));
+        var a = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+        var no = Math.floor(i / 2) + 1, t = m.piece.toLowerCase();
+        var sac = t !== 'p' && t !== 'k' && !m.cap && isAtt(list[i + 1].board, m.to, side === 'w' ? 'b' : 'w');
+        var cat;
+        if (no <= 5 && loss <= 3) cat = 'book';
+        else if (isBest || loss <= 0.5) cat = (sac && played >= 0 && best < 700) ? 'brilliant' : (prevLoss > 15 ? 'great' : 'best');
+        else if (loss <= 2) cat = 'excellent';
+        else if (loss <= 5) cat = 'good';
+        else if (loss <= 10) cat = 'inaccuracy';
+        else if (best >= 200 && played < 50) cat = 'miss';
+        else if (loss <= 20) cat = 'mistake';
+        else cat = 'blunder';
+        prevLoss = loss;
+
+        counts[side][cat]++;
+        acc[side].push(a);
+        ph[side][no <= 10 ? 'open' : no <= 25 ? 'mid' : 'end'].push(a);
+        var bm = legal.filter(function (x) { return uciOf(x) === ev[i].best; })[0];
+        steps.push({ idx: i, side: side, san: g.moves[i].san, bestSan: bm ? toSAN(p, bm, legal) : g.moves[i].san,
+          cat: cat, cpLoss: Math.round(Math.max(0, clip(best) - clip(played))), evalW: evals[i + 1] });
+      });
+
+      var w = mean(acc.w), b = mean(acc.b);
+      function est(x) { return Math.round(100 + 2800 * Math.pow(x / 100, 4)); }
+      function phase(k) {
+        return { w: ph.w[k].length ? Math.round(mean(ph.w[k])) : '-', b: ph.b[k].length ? Math.round(mean(ph.b[k])) : '-' };
+      }
+      g.review = { v: 2, acc: { w: w, b: b }, est: { w: est(w), b: est(b) }, counts: counts, evals: evals, steps: steps,
+        phase: { open: phase('open'), mid: phase('mid'), end: phase('end') } };
+      saveHistoryAll(g);
+    }
+
+    sfLoad().then(function () { useSf = true; }, function () {})
+      .then(function () { return scan(0); })
+      .then(function () { build(); closeSheet(); onDone(g); })
+      .catch(function (e) { console.error(e); closeSheet(); toast('Analisis gagal.'); });
+  }
+  function runAnalysisOld(g, onDone) {
     var pos = fromFEN(START_FEN);
     var total = g.moves.length;
     var evals = [evalWhite(pos)];
@@ -4097,7 +4258,7 @@ function loadHistory() {
         playSfx('brilliant');
       }
     }
-    if (!g.review) runAnalysis(g, function (res) { renderReview(res); show('review'); maybePlayBrilliant(res); });
+    if (!g.review || g.review.v !== 2) runAnalysis(g, function (res) { renderReview(res); show('review'); maybePlayBrilliant(res); });
     else { renderReview(g); show('review'); maybePlayBrilliant(g); }
   }
 
@@ -4195,7 +4356,277 @@ function loadHistory() {
     return arr;
   }
   function uciSq(u, o) { return (u.charCodeAt(o) - 97) + (8 - (+u.charAt(o + 1))) * 8; }
+  var rpMode = '', rpSeen = -1;
+  var PID = { p:'pion', n:'kuda', b:'gajah', r:'benteng', q:'menteri', k:'raja' };
+  function findSan(pos, san) {
+    var L = legalMoves(pos);
+    return L.filter(function (m) { return toSAN(pos, m, L) === san; })[0];
+  }
+  /* bidak lawan yang diancam oleh bidak di kotak sq */
+  function threats(pos, sq, side) {
+    var opp = side === 'w' ? 'b' : 'w', b = pos.board, me = VAL[b[sq].toLowerCase()];
+    return genPseudo({ board: b, turn: side, castle: pos.castle, ep: -1 }).filter(function (m) {
+      if (m.from !== sq || !m.cap || m.cap.toLowerCase() === 'k') return false;
+      return VAL[m.cap.toLowerCase()] > me || !isAtt(b, m.to, opp);
+    });
+  }
+  function arrowSvg(m, color, flip) {
+    function pt(s) { var x = s & 7, y = s >> 3; return [(flip ? 7 - x : x) + .5, (flip ? 7 - y : y) + .5]; }
+    var a = pt(m.from), z = pt(m.to), dx = Math.abs(z[0] - a[0]), dy = Math.abs(z[1] - a[1]), pts = [a];
+    if (dx * dy === 2) pts.push(dx > dy ? [z[0], a[1]] : [a[0], z[1]]);
+    var p = pts[pts.length - 1], len = Math.hypot(z[0] - p[0], z[1] - p[1]);
+    var ux = (z[0] - p[0]) / len, uy = (z[1] - p[1]) / len, bx = z[0] - ux * .42, by = z[1] - uy * .42;
+    pts.push([bx, by]);
+    return '<g opacity=".85" fill="' + color + '"><polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width=".2"/>' +
+      '<polygon points="' + [z, [bx - uy * .3, by + ux * .3], [bx + uy * .3, by - ux * .3]].join(' ') + '"/></g>';
+  }
+  function coachSay(g, after, m, st) {
+    var mine = st.side === g.you, opp = st.side === 'w' ? 'b' : 'w';
+    var name = PID[m.piece.toLowerCase()], sq = sqn(m.to);
+    var head = {
+      brilliant: (mine ? 'Kamu' : 'Lawan') + ' berani korbankan ' + name + ', dan itu benar!',
+      great: 'Tajam! Kesalahan sebelumnya langsung dihukum.',
+      best: 'Ini langkah paling kuat di posisi ini.',
+      excellent: 'Bagus sekali, hampir setara langkah terbaik.',
+      good: 'Langkah wajar, tapi ada yang sedikit lebih baik.',
+      book: 'Masih jalur pembukaan yang umum.',
+      inaccuracy: 'Kurang tepat. ' + st.bestSan + ' lebih kuat.',
+      mistake: 'Ini kesalahan. Seharusnya ' + st.bestSan + '.',
+      miss: 'Peluang besar terlewat: ' + st.bestSan + '!',
+      blunder: 'Aduh, blunder! ' + st.bestSan + ' jauh lebih baik.'
+    }[st.cat];
+    if (st.san.indexOf('#') >= 0) return head + ' Skakmat!';
+    var f = [head];
+    if (st.san.indexOf('+') >= 0) f.push('Skak!');
+    if (m.flag === 'K' || m.flag === 'Q') f.push('Rokade bikin raja lebih aman.');
+    if (m.cap) f.push('Langkah ini memakan ' + PID[m.cap.toLowerCase()] + '.');
+    var t = threats(after, m.to, st.side)[0];
+    if (t) f.push('Sekarang ' + name + ' di ' + sq + ' mengancam ' + PID[t.cap.toLowerCase()] + ' di ' + sqn(t.to) + '.');
+    if (m.piece.toLowerCase() !== 'k' && isAtt(after.board, m.to, opp) && !isAtt(after.board, m.to, st.side))
+      f.push('Awas, ' + name + ' di ' + sq + ' tidak ada yang jaga.');
+    return f.join(' ');
+  }
+  function evTxt(v) {
+    var a = Math.abs(v);
+    if (a >= 30000) return 'Mat';
+    if (a > 29000) return (v > 0 ? '+M' : '-M') + (30000 - a);
+    return (v > 0 ? '+' : '') + (v / 100).toFixed(2);
+  }
+
+  var rpMode = '', rpSeen = -1;
+  var PID = { p:'pion', n:'kuda', b:'gajah', r:'benteng', q:'menteri', k:'raja' };
+  function findSan(pos, san) {
+    var L = legalMoves(pos);
+    return L.filter(function (m) { return toSAN(pos, m, L) === san; })[0];
+  }
+  /* bidak lawan yang diancam oleh bidak di kotak sq */
+  function threats(pos, sq, side) {
+    var opp = side === 'w' ? 'b' : 'w', b = pos.board, me = VAL[b[sq].toLowerCase()];
+    return genPseudo({ board: b, turn: side, castle: pos.castle, ep: -1 }).filter(function (m) {
+      if (m.from !== sq || !m.cap || m.cap.toLowerCase() === 'k') return false;
+      return VAL[m.cap.toLowerCase()] > me || !isAtt(b, m.to, opp);
+    });
+  }
+  function arrowSvg(m, color, flip) {
+    function pt(s) { var x = s & 7, y = s >> 3; return [(flip ? 7 - x : x) + .5, (flip ? 7 - y : y) + .5]; }
+    var a = pt(m.from), z = pt(m.to), dx = Math.abs(z[0] - a[0]), dy = Math.abs(z[1] - a[1]), pts = [a];
+    if (dx * dy === 2) pts.push(dx > dy ? [z[0], a[1]] : [a[0], z[1]]);
+    var p = pts[pts.length - 1], len = Math.hypot(z[0] - p[0], z[1] - p[1]);
+    var ux = (z[0] - p[0]) / len, uy = (z[1] - p[1]) / len, bx = z[0] - ux * .42, by = z[1] - uy * .42;
+    pts.push([bx, by]);
+    return '<g opacity=".85" fill="' + color + '"><polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width=".2"/>' +
+      '<polygon points="' + [z, [bx - uy * .3, by + ux * .3], [bx + uy * .3, by - ux * .3]].join(' ') + '"/></g>';
+  }
+  function coachSay(g, after, m, st) {
+    var mine = st.side === g.you, opp = st.side === 'w' ? 'b' : 'w';
+    var name = PID[m.piece.toLowerCase()], sq = sqn(m.to);
+    var head = {
+      brilliant: (mine ? 'Kamu' : 'Lawan') + ' berani korbankan ' + name + ', dan itu benar!',
+      great: 'Tajam! Kesalahan sebelumnya langsung dihukum.',
+      best: 'Ini langkah paling kuat di posisi ini.',
+      excellent: 'Bagus sekali, hampir setara langkah terbaik.',
+      good: 'Langkah wajar, tapi ada yang sedikit lebih baik.',
+      book: 'Masih jalur pembukaan yang umum.',
+      inaccuracy: 'Kurang tepat. ' + st.bestSan + ' lebih kuat.',
+      mistake: 'Ini kesalahan. Seharusnya ' + st.bestSan + '.',
+      miss: 'Peluang besar terlewat: ' + st.bestSan + '!',
+      blunder: 'Aduh, blunder! ' + st.bestSan + ' jauh lebih baik.'
+    }[st.cat];
+    if (st.san.indexOf('#') >= 0) return head + ' Skakmat!';
+    var f = [head];
+    if (st.san.indexOf('+') >= 0) f.push('Skak!');
+    if (m.flag === 'K' || m.flag === 'Q') f.push('Rokade bikin raja lebih aman.');
+    if (m.cap) f.push('Langkah ini memakan ' + PID[m.cap.toLowerCase()] + '.');
+    var t = threats(after, m.to, st.side)[0];
+    if (t) f.push('Sekarang ' + name + ' di ' + sq + ' mengancam ' + PID[t.cap.toLowerCase()] + ' di ' + sqn(t.to) + '.');
+    if (m.piece.toLowerCase() !== 'k' && isAtt(after.board, m.to, opp) && !isAtt(after.board, m.to, st.side))
+      f.push('Awas, ' + name + ' di ' + sq + ' tidak ada yang jaga.');
+    return f.join(' ');
+  }
+  function evTxt(v) {
+    var a = Math.abs(v);
+    if (a >= 30000) return 'Mat';
+    if (a > 29000) return (v > 0 ? '+M' : '-M') + (30000 - a);
+    return (v > 0 ? '+' : '') + (v / 100).toFixed(2);
+  }
+
   function renderRevPlay() {
+    var g = curReviewGame;
+    if (!g || !g.review) return;
+    var ps = revPositions(g);
+    rpIdx = Math.max(0, Math.min(ps.length - 1, rpIdx));
+    if (rpSeen !== rpIdx) { rpSeen = rpIdx; rpMode = ''; }
+    var flip = g.you === 'b', st = rpIdx ? g.review.steps[rpIdx - 1] : null, next = g.review.steps[rpIdx];
+    var view = ps[rpIdx], shown = null, ci = null, arrows = '';
+    var title = 'Posisi awal', text = 'Ayo kita ulas bareng. Tekan Selanjutnya.';
+
+    if (st) {
+      var prev = ps[rpIdx - 1], u = g.moves[rpIdx - 1].uci;
+      var m = legalMoves(prev).filter(function (x) { return uciOf(x) === u; })[0];
+      var reply = next ? findSan(view, next.bestSan) : null;
+      var mine = st.side === g.you;
+      ci = CAT_INFO.filter(function (c) { return c[0] === st.cat; })[0];
+      shown = m;
+      title = st.san + ': ' + ci[1];
+      text = coachSay(g, view, m, st);
+
+      if (rpMode === 'best') {
+        var bm = findSan(prev, st.bestSan);
+        view = prev; shown = null;
+        if (bm) arrows = arrowSvg(bm, '#5fae2f', flip);
+        text = 'Sebelum langkah ini, pilihan terbaiknya ' + st.bestSan + ' (panah hijau).';
+      } else if (rpMode === 'explain') {
+        if (reply) {
+          arrows = arrowSvg(reply, '#2f86e0', flip);
+          text = 'Jawaban terbaik ' + (mine ? 'lawan' : 'kamu') + ' adalah ' + next.bestSan + ' (panah biru).' +
+            (reply.cap ? ' Itu memakan ' + PID[reply.cap.toLowerCase()] + '.' : '');
+        } else text = 'Tidak ada lanjutan untuk dijelaskan.';
+      } else if (reply && ['inaccuracy', 'mistake', 'miss', 'blunder'].indexOf(st.cat) >= 0) {
+        arrows = arrowSvg(reply, '#e0493e', flip);
+        text += ' Lihat panah merah, itu balasan terbaiknya.';
+      } else {
+        threats(view, m.to, st.side).forEach(function (t) { arrows += arrowSvg(t, '#f5a623', flip); });
+      }
+    }
+
+    var h = '', row, col, x, y, s, cls, pc, badge;
+    for (row = 0; row < 8; row++) {
+      for (col = 0; col < 8; col++) {
+        x = flip ? 7 - col : col; y = flip ? 7 - row : row; s = y * 8 + x;
+        cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l'); badge = '';
+        if (shown && (s === shown.from || s === shown.to)) cls += ' lm';
+        if (shown && s === shown.to) {
+          cls += ' hasb';
+          badge = '<span class="bdg' + (col === 7 ? ' lf' : '') + (row === 0 ? ' tp' : '') + '" style="background:' + ci[2] + '">' + ci[3] + '</span>';
+        }
+        pc = view.board[s];
+        h += '<div class="' + cls + '" data-s="' + s + '">' + (pc ? pcSvg(pc) : '') + badge + '</div>';
+      }
+    }
+    $('rpBoard').innerHTML = h + '<svg class="rp-arrows" viewBox="0 0 8 8" aria-hidden="true">' + arrows + '</svg>';
+    applyLook();
+    applyBoardImg($('rpBoard'), pick(BOARDS, S.board), flip);
+
+    var ev = g.review.evals[rpIdx] || 0;
+    $('rpCoachAv').src = coachImgUrl(coachById(coachSelId));
+    $('rpSay').innerHTML = '<div class="rp-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
+      '<span>' + esc(title) + '</span><em>' + evTxt(ev) + '</em></div><p>' + esc(text) + '</p>';
+    $('rpEvalFill').style.width = Math.max(2, Math.min(98, winProb(ev))) + '%';
+    $('rpSub').textContent = rpIdx + ' / ' + g.moves.length;
+
+    var mh = '', i;
+    for (i = 0; i < g.moves.length; i++) {
+      if (i % 2 === 0) mh += '<span class="mn">' + (i / 2 + 1) + '.</span>';
+      mh += '<button class="mv' + (i === rpIdx - 1 ? ' cur' : '') + '" data-i="' + (i + 1) + '">' + esc(g.moves[i].san) + '</button>';
+    }
+    var list = $('rpMoves'); list.innerHTML = mh;
+    list.querySelectorAll('[data-i]').forEach(function (b) {
+      b.onclick = function () { rpIdx = +b.dataset.i; renderRevPlay(); };
+    });
+    var cur = list.querySelector('.cur');
+    if (cur) list.scrollLeft = cur.offsetLeft - list.clientWidth / 2;
+  }
+  $('rpBest').onclick = function () { rpMode = rpMode === 'best' ? '' : 'best'; renderRevPlay(); };
+  $('rpExplain').onclick = function () { rpMode = rpMode === 'explain' ? '' : 'explain'; renderRevPlay(); };
+  function renderRevPlayOld() {
+    var g = curReviewGame;
+    if (!g || !g.review) return;
+    var ps = revPositions(g);
+    rpIdx = Math.max(0, Math.min(ps.length - 1, rpIdx));
+    if (rpSeen !== rpIdx) { rpSeen = rpIdx; rpMode = ''; }
+    var flip = g.you === 'b', st = rpIdx ? g.review.steps[rpIdx - 1] : null, next = g.review.steps[rpIdx];
+    var view = ps[rpIdx], shown = null, ci = null, arrows = '';
+    var title = 'Posisi awal', text = 'Ayo kita ulas bareng. Tekan Selanjutnya.';
+
+    if (st) {
+      var prev = ps[rpIdx - 1], u = g.moves[rpIdx - 1].uci;
+      var m = legalMoves(prev).filter(function (x) { return uciOf(x) === u; })[0];
+      var reply = next ? findSan(view, next.bestSan) : null;
+      var mine = st.side === g.you;
+      ci = CAT_INFO.filter(function (c) { return c[0] === st.cat; })[0];
+      shown = m;
+      title = st.san + ': ' + ci[1];
+      text = coachSay(g, view, m, st);
+
+      if (rpMode === 'best') {
+        var bm = findSan(prev, st.bestSan);
+        view = prev; shown = null;
+        if (bm) arrows = arrowSvg(bm, '#5fae2f', flip);
+        text = 'Sebelum langkah ini, pilihan terbaiknya ' + st.bestSan + ' (panah hijau).';
+      } else if (rpMode === 'explain') {
+        if (reply) {
+          arrows = arrowSvg(reply, '#2f86e0', flip);
+          text = 'Jawaban terbaik ' + (mine ? 'lawan' : 'kamu') + ' adalah ' + next.bestSan + ' (panah biru).' +
+            (reply.cap ? ' Itu memakan ' + PID[reply.cap.toLowerCase()] + '.' : '');
+        } else text = 'Tidak ada lanjutan untuk dijelaskan.';
+      } else if (reply && ['inaccuracy', 'mistake', 'miss', 'blunder'].indexOf(st.cat) >= 0) {
+        arrows = arrowSvg(reply, '#e0493e', flip);
+        text += ' Lihat panah merah, itu balasan terbaiknya.';
+      } else {
+        threats(view, m.to, st.side).forEach(function (t) { arrows += arrowSvg(t, '#f5a623', flip); });
+      }
+    }
+
+    var h = '', row, col, x, y, s, cls, pc, badge;
+    for (row = 0; row < 8; row++) {
+      for (col = 0; col < 8; col++) {
+        x = flip ? 7 - col : col; y = flip ? 7 - row : row; s = y * 8 + x;
+        cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l'); badge = '';
+        if (shown && (s === shown.from || s === shown.to)) cls += ' lm';
+        if (shown && s === shown.to) {
+          cls += ' hasb';
+          badge = '<span class="bdg' + (col === 7 ? ' lf' : '') + (row === 0 ? ' tp' : '') + '" style="background:' + ci[2] + '">' + ci[3] + '</span>';
+        }
+        pc = view.board[s];
+        h += '<div class="' + cls + '" data-s="' + s + '">' + (pc ? pcSvg(pc) : '') + badge + '</div>';
+      }
+    }
+    $('rpBoard').innerHTML = h + '<svg class="rp-arrows" viewBox="0 0 8 8" aria-hidden="true">' + arrows + '</svg>';
+    applyLook();
+    applyBoardImg($('rpBoard'), pick(BOARDS, S.board), flip);
+
+    var ev = g.review.evals[rpIdx] || 0;
+    $('rpCoachAv').src = coachImgUrl(coachById(coachSelId));
+    $('rpSay').innerHTML = '<div class="rp-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
+      '<span>' + esc(title) + '</span><em>' + evTxt(ev) + '</em></div><p>' + esc(text) + '</p>';
+    $('rpEvalFill').style.width = Math.max(2, Math.min(98, winProb(ev))) + '%';
+    $('rpSub').textContent = rpIdx + ' / ' + g.moves.length;
+
+    var mh = '', i;
+    for (i = 0; i < g.moves.length; i++) {
+      if (i % 2 === 0) mh += '<span class="mn">' + (i / 2 + 1) + '.</span>';
+      mh += '<button class="mv' + (i === rpIdx - 1 ? ' cur' : '') + '" data-i="' + (i + 1) + '">' + esc(g.moves[i].san) + '</button>';
+    }
+    var list = $('rpMoves'); list.innerHTML = mh;
+    list.querySelectorAll('[data-i]').forEach(function (b) {
+      b.onclick = function () { rpIdx = +b.dataset.i; renderRevPlay(); };
+    });
+    var cur = list.querySelector('.cur');
+    if (cur) list.scrollLeft = cur.offsetLeft - list.clientWidth / 2;
+  }
+  $('rpBest').onclick = function () { rpMode = rpMode === 'best' ? '' : 'best'; renderRevPlay(); };
+  $('rpExplain').onclick = function () { rpMode = rpMode === 'explain' ? '' : 'explain'; renderRevPlay(); };
+  function renderRevPlayOld() {
     var g = curReviewGame;
     if (!g) return;
     var ps = revPositions(g), maxI = ps.length - 1;
@@ -4254,6 +4685,193 @@ function loadHistory() {
     }
   };
   $('rpLast').onclick = function () { rpIdx = 99999; renderRevPlay(); };
+
+    var IC = {
+      best: 'M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.1 5.5 22l1.7-7.4-5.7-5 7.5-.7z',
+      excellent: 'M2 10h4v11H2zM8 21V10l5-8c1.5 0 2.5 1.2 2.2 2.7L14.5 9H20a2 2 0 0 1 2 2.3l-1.5 8a2 2 0 0 1-2 1.7z',
+      good: 'M9.5 17.5L4 12l2.2-2.2 3.3 3.3 8.3-8.3L20 7z',
+      book: 'M3 5c3-1.5 6-1 8 .5V20c-2-1.5-5-2-8-.5zM21 5c-3-1.5-6-1-8 .5V20c2-1.5 5-2 8-.5z'
+    };
+    CAT_INFO.forEach(function (c) {
+      if (IC[c[0]]) c[3] = '<svg class="ci-ic" viewBox="0 0 24 24"><path d="' + IC[c[0]] + '"/></svg>';
+    });
+
+    var css = document.createElement('style');
+    css.textContent =
+      '.ci-ic{width:62%;height:62%;fill:#fff}' +
+      '.cr-top{display:flex;align-items:flex-end;gap:12px;padding:10px 12px}' +
+      '.cr-top>img{width:72px;height:88px;object-fit:contain;flex:none}' +
+      '.cr-say{position:relative;flex:1;min-height:118px;background:#fff;color:#262421;border-radius:16px;padding:12px 14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}' +
+      '.cr-say::before{content:"";position:absolute;left:-10px;bottom:20px;border:11px solid transparent;border-left:0;border-right-color:#fff}' +
+      '.cr-t{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900}.cr-t .rv-ic{margin:0}' +
+      '.cr-t em{margin-left:auto;font-style:normal;background:#eceae4;border-radius:8px;padding:4px 9px;font-size:14px}' +
+      '.cr-say p{font-size:14px;line-height:1.4;margin-top:8px}' +
+      '.cr-mid{display:flex;flex:none}' +
+      '.cr-eval{width:10px;background:#4d4d4d;position:relative;flex:none}.cr-eval i{position:absolute;left:0;right:0;background:#f2f1ed;transition:height .2s}' +
+      '#rpBoard.board{flex:1;position:relative;border-radius:0;box-shadow:none}' +
+      '#rpBoard .sq.hasb{overflow:visible;z-index:4}' +
+      '.bdg{position:absolute;top:-8px;right:-8px;width:48%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:900;z-index:6;box-shadow:0 2px 4px rgba(0,0,0,.4)}' +
+      '.bdg.lf{right:auto;left:-8px}.bdg.tp{top:1px}' +
+      '.cr-arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}' +
+      '.cr-nav{display:flex;align-items:center;gap:4px;padding:8px}.cr-nav>.moves{flex:1;min-width:0}.cr-nav>button{width:40px;height:40px;font-size:30px;text-align:center;color:var(--ink-2);flex:none}' +
+      '.cr-bar{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px;margin-top:auto;padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px))}' +
+      '.cr-bar>button:not(.btn){display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--ink-2)}' +
+      '.cr-bar>button.on{color:var(--green)}.cr-bar svg{width:26px;height:26px;fill:currentColor}.cr-bar .btn{font-size:19px;padding:14px 6px}';
+    document.head.appendChild(css);
+
+    var sec = $('s-revplay');
+    [].slice.call(sec.children).forEach(function (c) { if (c.tagName !== 'HEADER') sec.removeChild(c); });
+    sec.querySelector('.ttl b').textContent = 'Ulasan Permainan';
+    sec.insertAdjacentHTML('beforeend',
+      '<div class="cr-top"><img id="crAv" alt="Pelatih"><div class="cr-say" id="crSay" aria-live="polite"></div></div>' +
+      '<div class="cr-mid"><div class="cr-eval"><i id="crEval"></i></div><div class="board" id="rpBoard"></div></div>' +
+      '<div class="cr-nav"><button id="rpPrev" aria-label="Sebelumnya">‹</button><div class="moves" id="rpMoves"></div><button id="crFwd" aria-label="Berikutnya">›</button></div>' +
+      '<div class="cr-bar"><button id="crWhy"><svg viewBox="0 0 24 24"><path d="M9 21h6v-2H9zM12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Jelaskan</button>' +
+      '<button id="crBest"><svg viewBox="0 0 24 24"><path d="' + IC.best + '"/></svg>Terbaik</button>' +
+      '<button class="btn" id="rpNext">Selanjutnya</button></div>');
+
+    function find(pos, san) {
+      var L = legalMoves(pos);
+      return L.filter(function (m) { return toSAN(pos, m, L) === san; })[0];
+    }
+    function arrow(m, color, flip) {
+      function pt(s) { var x = s & 7, y = s >> 3; return [(flip ? 7 - x : x) + .5, (flip ? 7 - y : y) + .5]; }
+      var a = pt(m.from), z = pt(m.to), dx = Math.abs(z[0] - a[0]), dy = Math.abs(z[1] - a[1]), pts = [a];
+      if (dx * dy === 2) pts.push(dx > dy ? [z[0], a[1]] : [a[0], z[1]]);
+      var p = pts[pts.length - 1], len = Math.hypot(z[0] - p[0], z[1] - p[1]);
+      var ux = (z[0] - p[0]) / len, uy = (z[1] - p[1]) / len, bx = z[0] - ux * .42, by = z[1] - uy * .42;
+      pts.push([bx, by]);
+      return '<g opacity=".85" fill="' + color + '"><polyline points="' + pts.join(' ') + '" fill="none" stroke="' + color + '" stroke-width=".2"/><polygon points="' +
+        [z, [bx - uy * .3, by + ux * .3], [bx + uy * .3, by - ux * .3]].join(' ') + '"/></g>';
+    }
+    function threats(pos, sq, side) {
+      var opp = side === 'w' ? 'b' : 'w', b = pos.board, me = VAL[b[sq].toLowerCase()];
+      return genPseudo({ board: b, turn: side, castle: pos.castle, ep: -1 }).filter(function (m) {
+        return m.from === sq && m.cap && m.cap.toLowerCase() !== 'k' && (VAL[m.cap.toLowerCase()] > me || !isAtt(b, m.to, opp));
+      });
+    }
+
+    function askAI(key, facts, coach) {
+      clearTimeout(timer);
+      if (/^ISI_/.test(AI.key)) return;
+      function paint(t) { if (seen === key && $('crText')) $('crText').textContent = t; }
+      if (cache[key]) { paint(cache[key]); return; }
+      timer = setTimeout(function () {
+        fetch(AI.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AI.key },
+          body: JSON.stringify({ model: AI.model, max_tokens: 600, messages: [
+            { role: 'system', content: 'Kamu ' + coach + ', pelatih catur. Balas dalam bahasa Indonesia santai, maksimal 2 kalimat, tanpa markdown. Pakai hanya fakta yang diberikan, jangan mengarang posisi atau ancaman.' },
+            { role: 'user', content: facts }
+          ] })
+        }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(function (d) {
+            var t = ((d.choices && d.choices[0].message.content) || '').trim();
+            if (t) { cache[key] = t; paint(t); }
+          }).catch(function (e) { console.error('AI coach', e); });
+      }, 600);
+    }
+
+    renderRevPlay = function () {
+      var g = curReviewGame;
+      if (!g || !g.review) return;
+      var ps = revPositions(g), max = ps.length - 1;
+      rpIdx = Math.max(0, Math.min(max, rpIdx));
+      var id = g.id + ':' + rpIdx;
+      if (seen.indexOf(id + ':') !== 0) mode = '';
+      var key = seen = id + ':' + mode;
+
+      var flip = g.you === 'b', st = rpIdx ? g.review.steps[rpIdx - 1] : null, next = g.review.steps[rpIdx];
+      var view = ps[rpIdx], shown = null, ci = null, arr = '', title = 'Siap diulas?', text = 'Tekan Selanjutnya, kita bahas langkah demi langkah.', facts = '';
+
+      if (st) {
+        var prev = ps[rpIdx - 1], u = g.moves[rpIdx - 1].uci;
+        var m = legalMoves(prev).filter(function (x) { return uciOf(x) === u; })[0];
+        var reply = next ? find(view, next.bestSan) : null;
+        var who = st.side === g.you ? 'Kamu' : 'Lawan', bad = ['inaccuracy', 'mistake', 'miss', 'blunder'].indexOf(st.cat) >= 0;
+        var th = threats(view, m.to, st.side);
+        ci = CAT_INFO.filter(function (c) { return c[0] === st.cat; })[0];
+        shown = m;
+        title = st.san + ': ' + ci[1];
+        text = who + ' memainkan ' + NAMA[m.piece.toLowerCase()] + ' ke ' + sqn(m.to) + '.' +
+          (m.cap ? ' Memakan ' + NAMA[m.cap.toLowerCase()] + '.' : '') +
+          (th[0] ? ' Mengancam ' + NAMA[th[0].cap.toLowerCase()] + ' di ' + sqn(th[0].to) + '.' : '') +
+          (bad ? ' Lebih baik ' + st.bestSan + '.' : '');
+
+        if (mode === 'best') {
+          var bm = find(prev, st.bestSan);
+          view = prev; shown = null;
+          if (bm) arr = arrow(bm, '#5fae2f', flip);
+          text = 'Pilihan terbaik di posisi ini: ' + st.bestSan + ' (panah hijau).';
+        } else if (reply && (mode === 'why' || bad)) {
+          arr = arrow(reply, bad ? '#e0493e' : '#2f86e0', flip);
+          text += ' Balasan terkuat: ' + next.bestSan + '.';
+        } else th.forEach(function (t) { arr += arrow(t, '#f5a623', flip); });
+
+        facts = {
+          player: st.side === g.you ? 'me' : 'opponent', mode: mode,
+          san: st.san, cat: st.cat, best: st.bestSan, reply: next ? next.bestSan : '',
+          piece: m.piece.toLowerCase(), to: sqn(m.to), cap: m.cap ? m.cap.toLowerCase() : '',
+          threat: th[0] ? { piece: th[0].cap.toLowerCase(), square: sqn(th[0].to) } : null
+        };
+      }
+
+      var h = '', row, col, x, y, s, cls, badge;
+      for (row = 0; row < 8; row++) for (col = 0; col < 8; col++) {
+        x = flip ? 7 - col : col; y = flip ? 7 - row : row; s = y * 8 + x;
+        cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l'); badge = '';
+        if (shown && (s === shown.from || s === shown.to)) cls += ' lm';
+        if (shown && s === shown.to) {
+          cls += ' hasb';
+          badge = '<span class="bdg' + (col === 7 ? ' lf' : '') + (row === 0 ? ' tp' : '') + '" style="background:' + ci[2] + '">' + ci[3] + '</span>';
+        }
+        h += '<div class="' + cls + '">' + (view.board[s] ? pcSvg(view.board[s]) : '') + badge + '</div>';
+      }
+      $('rpBoard').innerHTML = h + '<svg class="cr-arr" viewBox="0 0 8 8">' + arr + '</svg>';
+      applyLook();
+      applyBoardImg($('rpBoard'), pick(BOARDS, S.board), flip);
+
+      var ev = g.review.evals[rpIdx] || 0, coach = coachById(coachSelId);
+      var evt = Math.abs(ev) > 29000 ? 'Mat' : (ev > 0 ? '+' : '') + (ev / 100).toFixed(2);
+      $('crAv').src = coachImgUrl(coach);
+      $('crSay').innerHTML = '<div class="cr-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
+        '<span>' + esc(title) + '</span><em>' + evt + '</em></div><p id="crText">' + esc(text) + '</p>';
+      var bar = $('crEval').style;
+      bar.height = Math.max(2, Math.min(98, winProb(ev))) + '%';
+      bar.top = flip ? '0' : 'auto'; bar.bottom = flip ? 'auto' : '0';
+      $('rpSub').textContent = rpIdx + ' / ' + max;
+      $('rpNext').textContent = rpIdx === max ? 'Selesai' : 'Selanjutnya';
+      $('crWhy').classList.toggle('on', mode === 'why');
+      $('crBest').classList.toggle('on', mode === 'best');
+
+      var list = $('rpMoves');
+      list.innerHTML = g.moves.map(function (mv, i) {
+        return (i % 2 ? '' : '<span class="mn">' + (i / 2 + 1) + '.</span>') +
+          '<button class="mv' + (i === rpIdx - 1 ? ' cur' : '') + '" data-i="' + (i + 1) + '">' + esc(mv.san) + '</button>';
+      }).join('');
+      var cur = list.querySelector('.cur');
+      if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
+      if (facts) askAI(key, facts, coach.name); else clearTimeout(timer);
+    };
+
+    function go(i) { rpIdx = i; renderRevPlay(); }
+    function step() { go(rpIdx + 1); playSfx('move_self'); }
+    function toggle(v) {
+      if (!rpIdx) return;
+      mode = mode === v ? '' : v;
+      seen = curReviewGame.id + ':' + rpIdx + ':';
+      renderRevPlay();
+    }
+    $('rpPrev').onclick = function () { go(rpIdx - 1); };
+    $('crFwd').onclick = step;
+    $('rpNext').onclick = function () { if (rpIdx >= curReviewGame.moves.length) show('review'); else step(); };
+    $('crWhy').onclick = function () { toggle('why'); };
+    $('crBest').onclick = function () { toggle('best'); };
+    $('rpMoves').onclick = function (e) {
+      var b = e.target.closest('[data-i]');
+      if (b) go(+b.dataset.i);
+    };
+  })();
 
   /* ---------- mulai ---------- */
   preloadAllSounds();
