@@ -12,8 +12,8 @@ const AI_TIMEOUT = 6000;
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const BUCKET = 'coach-audio';
-const CACHE_V = 'v1';                    // naikkan kalau mau membuang semua cache lama
-const FALLBACK_TTL = 10 * 60 * 1000;     // teks fallback dicoba ulang ke AI setelah 10 menit
+const CACHE_V = 'v1';
+const FALLBACK_TTL = 10 * 60 * 1000;
 
 const VOICES = {
   mittens: '4877abd965af4a9abaaaf124e3619115',
@@ -113,7 +113,7 @@ function buildFacts(f) {
   return out.join(' ');
 }
 
-/* ---------- cache Supabase (REST + Storage, tanpa dependensi) ---------- */
+/* ---------- cache Supabase: murni optimasi, kegagalan tidak boleh merusak apa pun ---------- */
 const sbOn = () => !!(SB_URL && SB_KEY);
 const sbHeaders = (extra) => Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, extra || {});
 const publicUrl = (path) => `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`;
@@ -130,7 +130,7 @@ async function cacheGet(key) {
 }
 
 async function cachePut(row) {
-  if (!sbOn()) return;
+  if (!sbOn()) return false;
   try {
     const r = await fetch(`${SB_URL}/rest/v1/coach_cache?on_conflict=key`, {
       method: 'POST',
@@ -138,8 +138,9 @@ async function cachePut(row) {
       body: JSON.stringify(Object.assign({ audio_path: null, created_at: new Date().toISOString() }, row)),
       signal: AbortSignal.timeout(3000)
     });
-    if (!r.ok) console.error('cache put', r.status, await r.text());
-  } catch (e) { console.error('cache put', e); }
+    if (!r.ok) { console.error('cache put', r.status, await r.text()); return false; }
+    return true;
+  } catch (e) { console.error('cache put', e); return false; }
 }
 
 async function cacheSetAudio(key, path) {
@@ -187,7 +188,7 @@ async function tts(text, voice) {
   }
 }
 
-/* bikin audio, simpan ke Storage + tabel, balikin URL (atau base64 kalau cache mati) */
+/* audio untuk key yang sudah tersimpan: URL kalau cache sehat, base64 kalau tidak */
 async function audioFor(key, text, voice) {
   const buf = await tts(text, voice);
   if (!buf) return {};
@@ -196,6 +197,12 @@ async function audioFor(key, text, voice) {
     if (await uploadAudio(path, buf) && await cacheSetAudio(key, path)) return { audioUrl: publicUrl(path) };
   }
   return { audio: buf.toString('base64') };
+}
+
+/* audio langsung tanpa cache sama sekali */
+async function audioDirect(text, voice) {
+  const buf = await tts(text, voice);
+  return buf ? { audio: buf.toString('base64') } : {};
 }
 
 async function askAI(coach, english, facts) {
@@ -244,12 +251,13 @@ module.exports = async function handler(req, res) {
     if (!text || !voice) return res.status(400).json({ error: 'bad_line' });
     const key = hashKey([CACHE_V, 'line', kcoach, b.line]);
     const hit = await cacheGet(key);
-    if (hit && hit.audio_path) return res.status(200).json({ text, key, audioUrl: publicUrl(hit.audio_path), cached: true });
-    if (!hit) await cachePut({ key, coach: kcoach, kind: 'line', text, fallback: false });
-    return res.status(200).json({ text, key, ...(await audioFor(key, text, voice)) });
+    if (hit && hit.audio_path) return res.status(200).json({ text, audioUrl: publicUrl(hit.audio_path), cached: true });
+    const saved = hit ? true : await cachePut({ key, coach: kcoach, kind: 'line', text, fallback: false });
+    if (!saved) return res.status(200).json({ text, ...(await audioDirect(text, voice)) });
+    return res.status(200).json({ text, ...(await audioFor(key, text, voice)) });
   }
 
-  /* 2. audio untuk teks yang sudah tersimpan (dikunci lewat key, bukan teks bebas) */
+  /* 2. audio untuk teks yang sudah tersimpan (dikunci lewat key) */
   if (b.say) {
     if (!voice || typeof b.key !== 'string' || !/^[a-f0-9]{64}$/.test(b.key)) return res.status(400).json({ error: 'bad_say' });
     const hit = await cacheGet(b.key);
@@ -280,9 +288,11 @@ module.exports = async function handler(req, res) {
   let text = await askAI(coach, english, facts);
   let fallback = false;
   if (!text) { text = fallbackText(f, english); fallback = true; }
-  await cachePut({ key, coach: kcoach, kind: 'review', text, fallback });
 
-  /* cache mati: balikin audio langsung seperti dulu */
-  if (!sbOn()) return res.status(200).json({ text, fallback, audio: await tts(text, voice).then(x => x ? x.toString('base64') : '') });
+  const saved = await cachePut({ key, coach: kcoach, kind: 'review', text, fallback });
+  if (!saved) {
+    /* cache mati atau gagal: kirim teks + audio langsung seperti sebelum ada cache */
+    return res.status(200).json({ text, fallback, ...(await audioDirect(text, voice)) });
+  }
   return res.status(200).json({ text, key, fallback });
 };
