@@ -686,11 +686,12 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
   background-size: 800% 800% !important;
   background-repeat: no-repeat !important;
 }
+.sq.tex-sq { background: transparent !important; }
 .pcs-wood img.pc {
   width: 92%;
   height: 92%;
   object-fit: contain;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35));
+
 }
 .swb.img-sw {
   display: grid;
@@ -3076,6 +3077,19 @@ $('epSave').onclick = function () {
     document.documentElement.style.setProperty('--bg-deep', bg[3]);
     paintBg();
   }
+  var preloaded = {};
+  function preloadLook() {
+    var urls = [], bd = pick(BOARDS, S.board);
+    if (bd[4]) urls.push(bd[4]);
+    'PNBRQKpnbrqk'.split('').forEach(function (ch) {
+      var m = /src="([^"]+)"/.exec(pcSvg(ch)); if (m) urls.push(m[1]);
+    });
+    urls.forEach(function (u) {
+      if (preloaded[u]) return;
+      var im = new Image(); im.src = u; preloaded[u] = im;
+      if (im.decode) im.decode().catch(function () {});
+    });
+  }
   var ckTab = 'board', ckBack = 'more';
   function openCorak(from) { ckBack = from; show('corak'); }
   $('ckBack').onclick = function () { show(ckBack); };
@@ -3153,6 +3167,16 @@ $('epSave').onclick = function () {
 
   /* potongan gambar papan dihitung dari posisi visual (urutan DOM), jadi benar juga saat papan dibalik */
   function applyBoardImg(boardEl, bd, flip) {
+    if (!boardEl) return;
+    var u = bd && bd[4];
+    boardEl.style.backgroundImage = u ? 'url("' + u + '")' : '';
+    boardEl.style.backgroundSize = u ? '100% 100%' : '';
+    boardEl.querySelectorAll('.sq').forEach(function (sq) {
+      sq.classList.toggle('tex-sq', !!u);
+      sq.style.backgroundImage = ''; sq.style.backgroundPosition = '';
+    });
+  }
+  function applyBoardImgOld(boardEl, bd, flip) {
     if (!boardEl) return;
     var url = bd && bd[4];
     boardEl.querySelectorAll('.sq').forEach(function (sq, i) {
@@ -3304,11 +3328,15 @@ $('epSave').onclick = function () {
     if (G.mode !== 'friend' && side !== G.you) { el.className = 'av sm bot'; el.innerHTML = avatarSvg(G.lv); }
     else { el.className = 'av sm'; if (G.mode !== 'friend') el.innerHTML = avInner(profile); else el.textContent = initial(G.names[side]); }
   }
+  function nameHtml(side) {
+    if (G.mode !== 'friend' && side === G.you && profile && profile.title) return chip(profile) + esc(profile.name);
+    return esc(G.names[side]);
+  }
   function renderBars() {
     var top = G.flip ? 'w' : 'b', bot = G.flip ? 'b' : 'w';
     var hide = S.hideRating && G.mode !== 'friend';
-    $('tName').textContent = G.names[top]; $('tElo').textContent = hide ? '••••' : G.elos[top]; setAv('tAv', top);
-    $('bName').textContent = G.names[bot]; $('bElo').textContent = hide ? '••••' : G.elos[bot]; setAv('bAv', bot);
+    $('tName').innerHTML = nameHtml(top); $('tElo').textContent = hide ? '••••' : G.elos[top]; setAv('tAv', top);
+    $('bName').innerHTML = nameHtml(bot); $('bElo').textContent = hide ? '••••' : G.elos[bot]; setAv('bAv', bot);
   }
   function renderBoard() {
     var b = G.pos.board, vb = G.pre.length ? vboard() : b, pms = {}, lm = G.hist.length ? G.hist[G.hist.length - 1].m : null, html = '', r, f, x, y, s, p, cls;
@@ -3334,6 +3362,7 @@ $('epSave').onclick = function () {
     applyLook();
     var bdSel = evtActive ? ['ev', '', '', '', evtActive.board] : pick(BOARDS, S.board);
     applyBoardImg($('board'), bdSel, G.flip);
+    preloadLook();
     var an = G.anim;
     if (an) {
       G.anim = null;
