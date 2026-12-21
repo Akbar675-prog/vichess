@@ -12,7 +12,7 @@ const AI_TIMEOUT = 6000;
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const BUCKET = 'coach-audio';
-const CACHE_V = 'v1';
+const CACHE_V = 'v2';
 const FALLBACK_TTL = 10 * 60 * 1000;
 
 const VOICES = {
