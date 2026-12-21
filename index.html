@@ -723,6 +723,7 @@ img.avsvg { width: 100%; height: 100%; object-fit: cover; background: #2f2d2a; b
 .pf-av { width: 104px; height: 104px; border-radius: 14px; overflow: hidden; background: #5d8a33; color: #fff; display: grid; place-items: center; font-size: 48px; font-weight: 900; flex: none; border: 3px solid var(--bg); }
 .pf-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pf-id { min-width: 0; padding-bottom: 6px; }
+.pf-full { font-size: 16px; font-weight: 800; color: var(--ink-2); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-name { font-size: 26px; font-weight: 900; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-sub { color: var(--ink-3); font-size: 15px; font-weight: 800; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
@@ -1075,6 +1076,7 @@ select.ep-in { background: #2f2d2a; }
       <div class="pf-head">
         <div class="pf-av" id="pfAv"></div>
         <div class="pf-id">
+          <div class="pf-full" id="pfFull" hidden></div>
           <div class="pf-name" id="pfName"></div>
           <div class="pf-sub" id="pfSub"></div>
         </div>
@@ -1105,7 +1107,8 @@ select.ep-in { background: #2f2d2a; }
   <section class="screen" id="s-editprof" hidden>
     <header class="hdr sbar g">
       <button class="back" id="epBack" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <h2>Sunting Profil</h2><span class="sp"></span>
+      <h2>Sunting Profil</h2>
+      <button class="back" id="epSave" aria-label="Simpan" style="color:var(--green)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </header>
     <div class="lscroll">
       <input type="file" id="epPicIn" accept="image/*" hidden>
@@ -2657,6 +2660,8 @@ window.VC = (function () {
   function renderProfile() {
     var p = pfView || profile; if (!p) return; var own = !pfView;
     $('pfAv').innerHTML = avInner(p);
+    var fn = ((p.first || '') + ' ' + (p.last || '')).trim();
+    $('pfFull').textContent = fn; $('pfFull').hidden = !fn;
     var x = own ? (guest ? {} : pfxGet()) : { bio: p.bio, icon: p.icon, country: p.country }; var fl = (COUNTRIES.filter(function (c) { return c[0] === (x.country || 'ID'); })[0] || [])[2] || ''; $('pfName').innerHTML = chip(p) + esc(p.name) + ' ' + fl + ' ' + (x.icon || ''); $('pfEdit').hidden = guest || !own; renderPfBanner(own ? null : p.theme);
     $('pfSub').textContent = (own && guest) ? 'Tamu · rating tidak disimpan' : (x.bio || p.email);
     $('pfGames').textContent = p.games;
@@ -2699,8 +2704,8 @@ window.VC = (function () {
     var old = pfxGet();
     var changed = ['bio', 'icon', 'first', 'last', 'country', 'loc'].some(function (k) { return (old[k] || '') !== (o[k] || ''); });
     profile.bio = o.bio; profile.icon = o.icon; profile.first = o.first; profile.last = o.last; profile.country = o.country; profile.loc = o.loc;
-    if (!changed || guest || !VC.ok()) return;
-    VC.updateProfile({ bio: o.bio || null, icon: o.icon || null, first_name: o.first || null, last_name: o.last || null, country: o.country || 'ID', location: o.loc || null }).catch(function (ex) { toast(VC.errText(ex)); });
+    if (!changed || guest || !VC.ok()) return Promise.resolve();
+    return VC.updateProfile({ bio: o.bio || null, icon: o.icon || null, first_name: o.first || null, last_name: o.last || null, country: o.country || 'ID', location: o.loc || null });
   }
   var pfxCur = {};
   function renderPfBanner(th) {
@@ -2742,15 +2747,21 @@ window.VC = (function () {
     pfxCur.last = $('epLast').value.trim();
     pfxCur.country = $('epCountry').value;
     pfxCur.loc = $('epLoc').value.trim();
-    pfxSet(pfxCur);
+    var p1 = pfxSet(pfxCur);
     var nm = $('epUser').value.trim().slice(0, 18);
-    if (nm && nm !== profile.name) {
-      return VC.updateName(nm).then(function () { profile.name = nm; }).catch(function (ex) { toast(VC.errText(ex)); });
-    }
-    return Promise.resolve();
+    var p2 = (nm && nm !== profile.name) ? VC.updateName(nm).then(function () { profile.name = nm; }) : Promise.resolve();
+    return Promise.all([p1, p2]).then(function () { return true; }, function (ex) { toast(VC.errText(ex)); return false; });
   }
   $('pfEdit').onclick = function () { renderEditProfile(); show('editprof'); };
-  $('epBack').onclick = function () { saveEditProfile().then(function () { renderProfile(); show('profile'); }); };
+  $('epBack').onclick = function () { renderProfile(); show('profile'); };
+$('epSave').onclick = function () {
+    var b = $('epSave'); b.disabled = true;
+    saveEditProfile().then(function (ok) {
+      b.disabled = false;
+      if (!ok) return;
+      toast('Profil disimpan.'); renderProfile(); show('profile');
+    });
+  };
   $('epPhotoRow').onclick = function () { $('epPicIn').click(); };
   $('epPicIn').onchange = function () {
     var f = this.files && this.files[0]; if (!f) return;
