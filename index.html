@@ -2570,7 +2570,12 @@ window.VC = (function () {
   }
 
   /* ---------- masuk ---------- */
-  function enterHome() { if (profile && profile.theme && profile.theme.board) { S.board = profile.theme.board; S.pcs = profile.theme.pcs || 'std'; } loadCoach(); syncCoachUI(); show('home'); loadHistory(); }
+  function enterHome() {
+    var th = (profile && !guest && profile.theme) || {};
+    S.board = th.board || 'green'; S.pcs = th.pcs || 'std'; S.bg = th.bg || 'def';
+    applyLook();
+    loadCoach(); syncCoachUI(); show('home'); loadHistory();
+  }
   var authMode = 'login';
   function setMode(m) {
     authMode = m;
@@ -2662,7 +2667,7 @@ window.VC = (function () {
     $('pfAv').innerHTML = avInner(p);
     var fn = ((p.first || '') + ' ' + (p.last || '')).trim();
     $('pfFull').textContent = fn; $('pfFull').hidden = !fn;
-    var x = own ? (guest ? {} : pfxGet()) : { bio: p.bio, icon: p.icon, country: p.country }; var fl = (COUNTRIES.filter(function (c) { return c[0] === (x.country || 'ID'); })[0] || [])[2] || ''; $('pfName').innerHTML = chip(p) + esc(p.name) + ' ' + fl + ' ' + (x.icon || ''); $('pfEdit').hidden = guest || !own; renderPfBanner(own ? null : p.theme);
+    var x = own ? (guest ? {} : pfxGet()) : { bio: p.bio, icon: p.icon, country: p.country }; var fl = (COUNTRIES.filter(function (c) { return c[0] === (x.country || 'ID'); })[0] || [])[2] || ''; $('pfName').innerHTML = chip(p) + esc(p.name) + ' ' + fl + ' ' + (x.icon || ''); $('pfEdit').hidden = guest || !own; renderPfBanner(p.theme, p.unlocks);
     $('pfSub').textContent = (own && guest) ? 'Tamu · rating tidak disimpan' : (x.bio || p.email);
     $('pfGames').textContent = p.games;
     $('pfWdl').textContent = p.w + '/' + p.d + '/' + p.l;
@@ -2708,9 +2713,13 @@ window.VC = (function () {
     return VC.updateProfile({ bio: o.bio || null, icon: o.icon || null, first_name: o.first || null, last_name: o.last || null, country: o.country || 'ID', location: o.loc || null });
   }
   var pfxCur = {};
-  function renderPfBanner(th) {
+  function renderPfBanner(th, unl) {
     var oldP = S.pcs, oldB = S.board;
-    if (th) { S.board = th.board || 'green'; S.pcs = th.pcs || 'std'; }
+    th = th || {};
+    var tb = th.board || 'green', tp = th.pcs || 'std', tbd = pick(BOARDS, tb);
+    if (tbd[5] && !(unl && unl.indexOf(tbd[5]) >= 0)) tb = 'green';
+    if (tp === 'frost' && !(unl && unl.indexOf('frosty') >= 0)) tp = 'std';
+    S.board = tb; S.pcs = tp;
     pfNoLook = true;
     try { renderPfBanner0(); } finally { pfNoLook = false; S.board = oldB; S.pcs = oldP; }
   }
@@ -2826,10 +2835,10 @@ $('epSave').onclick = function () {
   function saveSet() {
     lsSet(SET_KEY, JSON.stringify(S));
     if (profile && profile.id && !guest && VC.ok()) {
-      var nt = { board: S.board, pcs: S.pcs }, ot = profile.theme || {};
-      if (ot.board === nt.board && ot.pcs === nt.pcs) return;
+      var nt = { board: S.board, pcs: S.pcs, bg: S.bg }, ot = profile.theme || {};
+      if (ot.board === nt.board && ot.pcs === nt.pcs && ot.bg === nt.bg) return;
       profile.theme = nt;
-      VC.updateProfile({ theme: nt }).catch(function () {});
+      VC.updateProfile({ theme: nt }).catch(function (ex) { toast('Tema gagal disimpan: ' + VC.errText(ex)); });
     }
   }
   var AC = null;
@@ -3809,6 +3818,9 @@ function resetSession() {
   histFilter = 'all'; histShowAll = false;
   lastSavedGame = null; lastRes = null; curReviewGame = null;
   botSel = null; botCol = 'w'; botDlgSeen = false;
+  S.board = 'green'; S.pcs = 'std'; S.bg = 'def';
+  lsSet(SET_KEY, JSON.stringify(S));
+  try { applyLook(); } catch (e) {}
   try { $('histTabs').querySelectorAll('.htab').forEach(function (x) { x.classList.toggle('on', x.dataset.f === 'all'); }); } catch (e) {}
   try { renderHistory(); } catch (e) {}
 }
