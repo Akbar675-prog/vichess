@@ -208,21 +208,35 @@ async function audioDirect(text, voice) {
 async function askAI(coach, english, facts) {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) { console.error('ai: missing OPENROUTER_API_KEY'); return ''; }
-  try {
-    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+
+  async function call(withReasoning) {
+    const body = {
+      model: process.env.OPENROUTER_MODEL || MODEL,
+      max_tokens: 600,
+      temperature: 0.7,
+      messages: [{ role: 'system', content: prompt(coach, english) }, { role: 'user', content: facts }]
+    };
+    if (withReasoning) body.reasoning = { effort: 'low' };
+    return fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       signal: AbortSignal.timeout(AI_TIMEOUT),
-      body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || MODEL,
-        max_tokens: 90,
-        temperature: 0.7,
-        messages: [{ role: 'system', content: prompt(coach, english) }, { role: 'user', content: facts }]
-      })
+      body: JSON.stringify(body)
     });
-    if (!r.ok) { console.error('ai', r.status); return ''; }
+  }
+
+  try {
+    let r = await call(true);
+    if (r.status === 400) r = await call(false);
+    if (!r.ok) { console.error('ai', r.status, (await r.text()).slice(0, 200)); return ''; }
     const d = await r.json();
-    return String(d.choices?.[0]?.message?.content || '').trim().slice(0, 300);
+    const ch = d.choices?.[0];
+    const text = String(ch?.message?.content || '')
+      .replace(/<think>[\s\S]*?<\/think>/g, '')
+      .trim()
+      .slice(0, 300);
+    if (!text) console.error('ai: empty content, finish_reason =', ch?.finish_reason);
+    return text;
   } catch (e) {
     console.error('ai', e);
     return '';
