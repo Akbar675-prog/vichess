@@ -2696,8 +2696,11 @@ window.VC = (function () {
   var COUNTRIES = [['ID', 'Indonesia', '🇮🇩'], ['MY', 'Malaysia', '🇲🇾'], ['SG', 'Singapura', '🇸🇬'], ['US', 'Amerika Serikat', '🇺🇸'], ['GB', 'Inggris', '🇬🇧'], ['IN', 'India', '🇮🇳'], ['JP', 'Jepang', '🇯🇵'], ['NO', 'Norwegia', '🇳🇴'], ['RU', 'Rusia', '🇷🇺'], ['DE', 'Jerman', '🇩🇪']];
   function pfxGet() { return { bio: profile.bio, icon: profile.icon, first: profile.first, last: profile.last, country: profile.country, loc: profile.loc }; }
   function pfxSet(o) {
+    var old = pfxGet();
+    var changed = ['bio', 'icon', 'first', 'last', 'country', 'loc'].some(function (k) { return (old[k] || '') !== (o[k] || ''); });
     profile.bio = o.bio; profile.icon = o.icon; profile.first = o.first; profile.last = o.last; profile.country = o.country; profile.loc = o.loc;
-    if (!guest && VC.ok()) VC.updateProfile({ bio: o.bio || null, icon: o.icon || null, first_name: o.first || null, last_name: o.last || null, country: o.country || 'ID', location: o.loc || null }).catch(function (ex) { toast(VC.errText(ex)); });
+    if (!changed || guest || !VC.ok()) return;
+    VC.updateProfile({ bio: o.bio || null, icon: o.icon || null, first_name: o.first || null, last_name: o.last || null, country: o.country || 'ID', location: o.loc || null }).catch(function (ex) { toast(VC.errText(ex)); });
   }
   var pfxCur = {};
   function renderPfBanner(th) {
@@ -2812,8 +2815,10 @@ window.VC = (function () {
   function saveSet() {
     lsSet(SET_KEY, JSON.stringify(S));
     if (profile && profile.id && !guest && VC.ok()) {
-      profile.theme = { board: S.board, pcs: S.pcs };
-      VC.updateProfile({ theme: profile.theme }).catch(function () {});
+      var nt = { board: S.board, pcs: S.pcs }, ot = profile.theme || {};
+      if (ot.board === nt.board && ot.pcs === nt.pcs) return;
+      profile.theme = nt;
+      VC.updateProfile({ theme: nt }).catch(function () {});
     }
   }
   var AC = null;
@@ -4210,4 +4215,3 @@ function loadHistory() {
 </script>
 </body>
 </html>
-<!-- Ambatukam - ViChess !-->
