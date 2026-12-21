@@ -7,7 +7,7 @@ const SAN = /^(O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?)[+#]?$/;
 const SQ = /^[a-h][1-8]$/;
 
 const MODEL = 'liquid/lfm-3-1.7b:free';
-const AI_TIMEOUT = 6000;
+const AI_TIMEOUT = 9000;
 
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
