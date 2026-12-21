@@ -19,6 +19,8 @@ const LINES = {
   draw: "It's a draw! Let's see which moves could be better."
 };
 
+const MODEL = 'liquid/lfm-3-1.7b:free';
+
 const prompt = (coach, english) =>
   `You are ${coach}, a friendly chess coach talking directly to your student. ` +
   (english
@@ -89,7 +91,7 @@ module.exports = async function handler(req, res) {
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       signal: AbortSignal.timeout(15000),
       body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || 'openrouter/free',
+        model: process.env.OPENROUTER_MODEL || MODEL,
         max_tokens: 600,
         messages: [{ role: 'system', content: prompt(coach, !!voice) }, { role: 'user', content: facts }]
       })
