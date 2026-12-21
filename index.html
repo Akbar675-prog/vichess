@@ -2061,12 +2061,13 @@ window.VC = (function () {
     var p = activeVo.play();
     if (p && p.catch) p.catch(function (e) { console.warn('voice', e); });
   }
-  function speakLine(coach, line) {
+    function speakLine(coach, line) {
     if (isMuted || VOICED.indexOf(coach.id) < 0) return;
     var seq = voiceSeq, k = coach.id + ':' + line;
     lineCache[k] = lineCache[k] || apiCoach({ coach: coach.name, line: line });
     lineCache[k].then(function (d) {
-      if (seq === voiceSeq && d.audio) playVoice('data:audio/mpeg;base64,' + d.audio);
+      var src = d.audioUrl || (d.audio ? 'data:audio/mpeg;base64,' + d.audio : '');
+      if (seq === voiceSeq && src) playVoice(src);
     }).catch(function (e) { delete lineCache[k]; console.error('voice', e); });
   }
 
@@ -4778,25 +4779,38 @@ function loadHistory() {
       });
     }
 
-        function askAI(key, facts, coach) {
+    function audioSrc(d) { return d && (d.audioUrl || (d.audio ? 'data:audio/mpeg;base64,' + d.audio : '')); }
+
+    function askAI(key, facts, coach) {
       clearTimeout(timer);
       var ck = key + ':' + coach.id, voiced = VOICED.indexOf(coach.id) >= 0;
-      function paint(d) {
-        if (seen !== key || $('s-revplay').hidden) return;
-        if (d.text && $('crText')) $('crText').textContent = d.text;
-        if (d.audio) playVoice('data:audio/mpeg;base64,' + d.audio);
+      function live() { return seen === key && !$('s-revplay').hidden; }
+      function paintText(t) { if (live() && t && $('crText')) $('crText').textContent = t; }
+      function paintAudio(src) { if (live() && src) playVoice(src); }
+      function getAudio(e) {
+        if (!voiced) return;
+        if (e.src) { paintAudio(e.src); return; }
+        if (!e.key) return;
+        apiCoach({ coach: coach.name, say: true, key: e.key }).then(function (a) {
+          e.src = audioSrc(a);
+          paintAudio(e.src);
+        }).catch(function (er) { console.error('tts', er); });
       }
-      if (cache[ck]) { paint(cache[ck]); return; }
+
+      var hit = cache[ck];
+      if (hit) { paintText(hit.text); getAudio(hit); return; }
+
       timer = setTimeout(function () {
         apiCoach({ coach: coach.name, facts: facts }).then(function (d) {
-          if (!voiced || d.audio) cache[ck] = d;
-          paint(d);
-        }).catch(function (e) {
-          console.error('AI coach', e);
-          if (voiced) paint({ text: (facts.player === 'me' ? 'You' : 'Your opponent') + ' played ' + facts.san +
-            (facts.best && facts.best !== facts.san ? ', but the best move was ' + facts.best + '.' : ', and that was the best move.') });
+          var e = cache[ck] = { text: d.text, key: d.key, src: audioSrc(d) };
+          paintText(e.text);
+          getAudio(e);
+        }).catch(function (er) {
+          console.error('AI coach', er);
+          if (voiced) paintText((facts.player === 'me' ? 'You' : 'Your opponent') + ' played ' + facts.san +
+            (facts.best && facts.best !== facts.san ? ', but the best move was ' + facts.best + '.' : ', and that was the best move.'));
         });
-      }, 600);
+      }, 150);
     }
 
     renderRevPlay = function () {
