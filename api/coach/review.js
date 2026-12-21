@@ -5,6 +5,7 @@ const SAN = /^(O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?)[+#]?$/;
 const SQ = /^[a-h][1-8]$/;
 
 const MODEL = 'liquid/lfm-3-1.7b:free';
+const AI_TIMEOUT = 6000;
 
 const VOICES = {
   mittens: '4877abd965af4a9abaaaf124e3619115',
@@ -21,7 +22,7 @@ const LINES = {
   draw: "It's a draw! Let's see which moves could be better."
 };
 
-/* ---------- fallback tanpa AI (tetap dibacakan TTS) ---------- */
+/* ---------- fallback tanpa AI ---------- */
 const WORDS = {
   en: {
     P: { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', p: 'pawn' },
@@ -88,7 +89,7 @@ const prompt = (coach, english) =>
   (english
     ? 'Reply in casual English only, even though the facts are in Indonesian. Say moves in words, such as "knight takes f3", not notation. '
     : 'Balas dalam bahasa Indonesia santai. ') +
-  'At most 2 sentences, no markdown. Use only the given facts; do not invent positions or threats.';
+  'At most 2 short sentences, no markdown. Use only the given facts; do not invent positions or threats.';
 
 function buildFacts(f) {
   if (!f || !CAT[f.cat] || !PIECE[f.piece] || !SAN.test(f.san) || !SQ.test(f.to)) return '';
@@ -123,7 +124,6 @@ async function speak(text, voice) {
   }
 }
 
-/* balikin teks AI, atau '' kalau gagal apa pun alasannya */
 async function askAI(coach, english, facts) {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) { console.error('ai: missing OPENROUTER_API_KEY'); return ''; }
@@ -131,16 +131,17 @@ async function askAI(coach, english, facts) {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(AI_TIMEOUT),
       body: JSON.stringify({
         model: process.env.OPENROUTER_MODEL || MODEL,
-        max_tokens: 600,
+        max_tokens: 90,
+        temperature: 0.7,
         messages: [{ role: 'system', content: prompt(coach, english) }, { role: 'user', content: facts }]
       })
     });
     if (!r.ok) { console.error('ai', r.status); return ''; }
     const d = await r.json();
-    return String(d.choices?.[0]?.message?.content || '').trim().slice(0, 400);
+    return String(d.choices?.[0]?.message?.content || '').trim().slice(0, 300);
   } catch (e) {
     console.error('ai', e);
     return '';
@@ -160,21 +161,29 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'bad_json' });
   }
 
+  /* 1. kalimat tetap (sapaan, menang, kalah, remis) */
   if (b.line) {
     const text = LINES[b.line];
     if (!text || !voice) return res.status(400).json({ error: 'bad_line' });
     return res.status(200).json({ text, audio: await speak(text, voice) });
   }
 
+  /* 2. audio saja, untuk teks yang sudah ditampilkan */
+  if (typeof b.say === 'string') {
+    const text = b.say.trim().slice(0, 300);
+    if (!text || !voice) return res.status(400).json({ error: 'bad_say' });
+    return res.status(200).json({ audio: await speak(text, voice) });
+  }
+
+  /* 3. teks review (cepat), audio opsional */
   const facts = buildFacts(b.facts);
   if (!facts) return res.status(400).json({ error: 'bad_facts' });
 
   const english = !!voice;
   let text = await askAI(coach, english, facts);
   let fallback = false;
-  if (!text) {
-    text = fallbackText(b.facts, english);
-    fallback = true;
-  }
+  if (!text) { text = fallbackText(b.facts, english); fallback = true; }
+
+  if (b.noAudio) return res.status(200).json({ text, fallback });
   return res.status(200).json({ text, fallback, audio: await speak(text, voice) });
 };
