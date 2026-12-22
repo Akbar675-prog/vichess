@@ -32,6 +32,7 @@ function renderEvalGraph(evals) {
 
 function renderReview(g) {
   var r = g.review;
+  if (prefetchVoices) prefetchVoices(g);
   $('rvGraph').innerHTML = renderEvalGraph(r.evals);
   var myName = g.you === 'w' ? g.myName : g.oppName;
   var blName = g.you === 'b' ? g.myName : g.oppName;
@@ -105,7 +106,7 @@ function revPositions(g) {
 }
 var PID = { p:'pion', n:'kuda', b:'gajah', r:'benteng', q:'menteri', k:'raja' };
 $('rpBack').onclick = function () { stopCoachGreeting(); show('review'); };
-var renderRevPlay;
+var renderRevPlay, prefetchVoices;
 (function () {
   var NAMA = PID, mode = '', seen = '';
 
@@ -180,35 +181,70 @@ var renderRevPlay;
           (promo ? ', promoting to ' + EN_PIECE[promo.charAt(1).toLowerCase()] : '');
       });
   }
-  function speakNow(t) {
-    if (isMuted || !window.speechSynthesis) return;
-    var u = new SpeechSynthesisUtterance(spoken(t));
-    u.lang = 'en-US'; u.rate = 1.05;
-    speechSynthesis.cancel();
-    u.onstart = function () { if (utter === u) talk(u.text); };
-    u.onend = u.onerror = function () { if (utter === u) hush(); };
-    utter = u;
-    speechSynthesis.speak(u);
+  /* suara Fish dari server; hasilnya diingat supaya pemutaran berikutnya instan */
+  var voiceUrls = {}, batch = 0;
+  function voiceUrl(coach, text) {
+    var say = spoken(text), k = coach.id + '|' + say;
+    if (!voiceUrls[k]) {
+      voiceUrls[k] = VC.token().then(function (tk) {
+        if (!tk) throw new Error('belum masuk');
+        return fetch('/api/coach/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+          body: JSON.stringify({ coach: coach.id, text: say })
+        });
+      }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (d) { return d.url; });
+      voiceUrls[k].catch(function () { delete voiceUrls[k]; });
+    }
+    return voiceUrls[k];
+  }
+  /* siapkan suara semua langkah di belakang layar, dua sekaligus; berhenti kalau server gagal */
+  prefetchVoices = function (g) {
+    var coach = coachById(coachSelId), run = ++batch;
+    if (isMuted || VOICED.indexOf(coach.id) < 0) return;
+    var ps = revPositions(g), n = 1;
+    function next() {
+      if (run !== batch || n >= ps.length) return;
+      voiceUrl(coach, coachText(factsFor(g, ps, n++, ''))).then(next, function (e) { console.warn('tts', e); });
+    }
+    next(); next();
+  };
+  function speak(coach, text, key) {
+    if (isMuted) return;
+    voiceUrl(coach, text).then(function (url) {
+      if (seen !== key || $('s-revplay').hidden) return;
+      playVoice(url);
+      talk(text);
+    }).catch(function (e) { console.warn('tts', e); });
   }
 
   /* karakter di review: diam, hanya mulut yang bergerak (tanpa animasi sapaan) */
-  var utter = null, face = null, faceId = '';
+  var face = null, faceId = '';
   function hush() {
     lipToken++;
     clearTimeout(lipTimer);
     if (face) showViseme(face, 'X');
   }
   function talk(text) {
-    if (!face) return;
-    var inst = face, seq = textToVisemes(text), token = ++lipToken, i = 0;
+    var inst = face, a = activeVo;
+    if (!inst || !a) return;
+    var seq = textToVisemes(spoken(text)), words = seq.filter(function (x) { return x.v !== 'X'; });
+    var token = ++lipToken, shown = 'X', changed = 0;
     lipPrev = null; lipFake = null;
     lipReuse = (inst.animationNames || []).filter(function (n) { return /mouth|talk|speak|lip|mimic|speech/i.test(n) && !/^visemes_/.test(n); });
     (function step() {
       if (token !== lipToken || face !== inst) return;
-      if (!speechSynthesis.speaking || $('s-revplay').hidden) { showViseme(inst, 'X'); return; }
-      var st = seq[i++ % seq.length];
-      showViseme(inst, st.v);
-      lipTimer = setTimeout(step, Math.round(Math.max(100, 80 * st.w)));
+      if (a !== activeVo || a.ended || $('s-revplay').hidden) { showViseme(inst, 'X'); return; }
+      var v = 'X', t = a.currentTime, now = Date.now(), env = voiceEnvelope(a.src);
+      if (!a.paused && t > 0 && env !== 'wait') {
+        if (env) {
+          var i = Math.floor(t / LIP_FRAME);
+          if (env.cum[i] > (env.cum[i - 1] || 0)) v = pickViseme(words, (env.cum[i] - 0.5) / env.total);
+        } else if (isFinite(a.duration) && a.duration) v = pickViseme(seq, t / a.duration);
+      }
+      if (v !== shown && now - changed >= 90) { showViseme(inst, v); shown = v; changed = now; }
+      lipTimer = setTimeout(step, 30);
     })();
   }
   function reviewFace(coach) {
@@ -233,10 +269,23 @@ var renderRevPlay;
         inst.resizeDrawingSurfaceToCanvas();
         face = inst;
         showViseme(face, 'X');
-        if (window.speechSynthesis && speechSynthesis.speaking && utter) talk(utter.text);
+        if (activeVo && !activeVo.ended) talk($('crText').textContent);
       },
       onLoadError: function (e) { console.warn('[Lip] review', e); }
     });
+  }
+
+  function factsFor(g, ps, n, md) {
+    var st = g.review.steps[n - 1], next = g.review.steps[n], u = g.moves[n - 1].uci;
+    var m = legalMoves(ps[n - 1]).filter(function (x) { return uciOf(x) === u; })[0];
+    var mate = st.san.indexOf('#') >= 0, th = mate ? [] : threats(ps[n], m.to, st.side);
+    return {
+      player: st.side === g.you ? 'me' : 'opponent', mode: md,
+      san: st.san, cat: st.cat, best: st.bestSan, reply: next ? next.bestSan : '',
+      mate: mate, check: st.san.indexOf('+') >= 0,
+      piece: m.piece.toLowerCase(), to: sqn(m.to), cap: m.cap ? m.cap.toLowerCase() : '',
+      threat: th[0] ? { piece: th[0].cap.toLowerCase(), square: sqn(th[0].to) } : null
+    };
   }
 
   renderRevPlay = function () {
@@ -276,13 +325,7 @@ var renderRevPlay;
         text += ' Balasan terkuat: ' + next.bestSan + '.';
       } else th.forEach(function (t) { arr += arrow(t, '#f5a623', flip); });
 
-      facts = {
-        player: st.side === g.you ? 'me' : 'opponent', mode: mode,
-        san: st.san, cat: st.cat, best: st.bestSan, reply: next ? next.bestSan : '',
-        mate: mate, check: st.san.indexOf('+') >= 0,
-        piece: m.piece.toLowerCase(), to: sqn(m.to), cap: m.cap ? m.cap.toLowerCase() : '',
-        threat: th[0] ? { piece: th[0].cap.toLowerCase(), square: sqn(th[0].to) } : null
-      };
+      facts = factsFor(g, ps, rpIdx, mode);
     }
 
     var h = '', row, col, x, y, s, cls, badge;
@@ -327,7 +370,7 @@ var renderRevPlay;
     if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
     hush();
     stopCoachGreeting();
-    if (facts && VOICED.indexOf(coach.id) >= 0) speakNow(text);
+    if (facts && VOICED.indexOf(coach.id) >= 0) speak(coach, text, key);
   };
 
   function go(i) { rpIdx = i; renderRevPlay(); }

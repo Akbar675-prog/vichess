@@ -267,7 +267,6 @@ function playVoice(src) {
 function stopCoachGreeting() {
   voiceSeq++;
   lipToken++;
-  if (window.speechSynthesis) speechSynthesis.cancel();
   if (lipTimer) { clearTimeout(lipTimer); lipTimer = 0; }
   lipPrev = null; lipReuse = []; lipFake = null;
   if (activeVo) { try { activeVo.pause(); activeVo.src = ''; } catch (e) {} activeVo = null; }
