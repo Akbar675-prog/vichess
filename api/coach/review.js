@@ -6,13 +6,13 @@ const CAT = { brilliant: 'Brilian', great: 'Luar Biasa', best: 'Terbaik', excell
 const SAN = /^(O-O(-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?)[+#]?$/;
 const SQ = /^[a-h][1-8]$/;
 
-const MODEL = 'liquid/lfm-3-1.7b:free';
-const AI_TIMEOUT = 9000;
+const MODEL = 'z-ai/glm-5.3:free';
+const AI_TIMEOUT = 25000; // model gratis ini lumayan lambat
 
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const BUCKET = 'coach-audio';
-const CACHE_V = 'v2';
+const CACHE_V = 'v5'; // dinaikkan supaya teks lama yang salah tidak dipakai lagi
 const FALLBACK_TTL = 10 * 60 * 1000;
 
 const VOICES = {
@@ -85,27 +85,67 @@ function fallbackText(f, english) {
   const who = english ? (me ? 'You' : 'Your opponent') : (me ? 'Kamu' : 'Lawanmu');
   const verb = english ? 'played' : 'memainkan';
   const out = [`${who} ${verb} ${sanWords(f.san, lang)}.`, FB_CAT[lang][f.cat]];
-  if (bestLine) out.push(bestLine);
+  const P = WORDS[lang].P;
+  const name = (p) => P[p === 'p' ? 'p' : p.toUpperCase()];
+  if (PIECE[f.cap]) out.push(english ? `It captures ${me ? "your opponent's" : 'your'} ${name(f.cap)}.`
+    : `Memakan ${name(f.cap)} ${me ? 'lawan' : 'kamu'}.`);
+  if (f.threat && PIECE[f.threat.piece] && SQ.test(f.threat.square))
+    out.push(english ? `It threatens ${me ? "your opponent's" : 'your'} ${name(f.threat.piece)} on ${f.threat.square}.`
+      : `Mengancam ${name(f.threat.piece)} ${me ? 'lawan' : 'kamu'} di ${f.threat.square}.`);
+  if (bestLine && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(f.cat)) out.push(bestLine);
   if (f.mode === 'why' && SAN.test(f.reply)) {
     out.push(english ? `The strongest reply is ${sanWords(f.reply, lang)}.` : `Balasan terkuatnya ${sanWords(f.reply, lang)}.`);
   }
   return out.filter(Boolean).join(' ').slice(0, 400);
 }
 
-const prompt = (coach, english) =>
-  `You are ${coach}, a friendly chess coach talking directly to your student. ` +
-  (english
-    ? 'Reply in casual English only, even though the facts are in Indonesian. Say moves in words, such as "knight takes f3", not notation. '
-    : 'Balas dalam bahasa Indonesia santai. ') +
-  'At most 2 short sentences, no markdown. Use only the given facts; do not invent positions or threats.';
+const prompt = (coach, english, me) => {
+  const opening = english ? (me ? 'You' : 'Your opponent') : (me ? 'Kamu' : 'Lawanmu');
+  return [
+    `You are ${coach}, a warm, sharp chess coach reviewing one move with your student.`,
+    english ? 'Write in casual English.' : 'Tulis dalam bahasa Indonesia santai.',
+    `Your reply MUST start with "${opening}".`,
+    '"You" always means the student. Never use "I" or "my": you are not playing.',
+    'The facts are the only truth. You cannot see the board, so never mention a piece, square, attack, defence or plan that is not in the facts.',
+    'Only the "Move made" was played. A "better move" or "strongest reply" was NOT played: say "could" or "can" for it.',
+    'Say moves in words ("knight to f3"), never notation. At most 2 short sentences, under 200 characters, plain text only.',
+    english ? [
+      'Examples:',
+      "Facts: Move made by the opponent: the opponent's pawn moved to c5 (c5). Rating: book. Strongest reply for the student (not played): knight to f3.",
+      'Reply: Your opponent played pawn to c5, a well-known book move. You can answer with knight to f3.',
+      "Facts: Move made by the student: the student's queen moved to h5 (Qh5). Rating: mistake. Better move for the student (not played): knight to f3.",
+      "Reply: You brought the queen to h5, and that's a mistake. Knight to f3 could have been better."
+    ].join('\n') : ''
+  ].filter(Boolean).join('\n');
+};
 
-function buildFacts(f) {
+const EN_CAT = { brilliant: 'brilliant', great: 'great', best: 'best', excellent: 'excellent', good: 'good',
+  book: 'book (opening theory)', inaccuracy: 'inaccuracy', mistake: 'mistake', miss: 'missed chance', blunder: 'blunder' };
+
+function buildFacts(f, english) {
   if (!f || !CAT[f.cat] || !PIECE[f.piece] || !SAN.test(f.san) || !SQ.test(f.to)) return '';
-  const out = [`${f.player === 'me' ? 'Murid' : 'Lawan murid'} memainkan ${f.san} (${PIECE[f.piece]} ke ${f.to}).`,
+  const me = f.player === 'me';
+  const threat = f.threat && PIECE[f.threat.piece] && SQ.test(f.threat.square);
+
+  if (english) {
+    const P = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+    const mover = me ? "the student's" : "the opponent's";
+    const other = me ? "the opponent's" : "the student's";
+    const out = [`Move made by ${me ? 'the student' : 'the opponent'}: ${mover} ${P[f.piece]} moved to ${f.to} (${f.san}).`,
+      `Rating: ${EN_CAT[f.cat]}.`];
+    if (PIECE[f.cap]) out.push(`It captured ${other} ${P[f.cap]}.`);
+    if (threat) out.push(`It now threatens ${other} ${P[f.threat.piece]} on ${f.threat.square}.`);
+    if (SAN.test(f.best) && f.best !== f.san) out.push(`Better move for ${me ? 'the student' : 'the opponent'} (not played): ${sanWords(f.best, 'en')}.`);
+    if (SAN.test(f.reply)) out.push(`Strongest reply for ${me ? 'the opponent' : 'the student'} (not played): ${sanWords(f.reply, 'en')}.`);
+    if (f.mode === 'best') out.push('Explain why the better move is recommended.');
+    if (f.mode === 'why') out.push('Explain the reason for the rating.');
+    return out.join(' ');
+  }
+
+  const out = [`${me ? 'Murid' : 'Lawan murid'} memainkan ${f.san} (${PIECE[f.piece]} ke ${f.to}).`,
     `Penilaian: ${CAT[f.cat]}.`];
   if (PIECE[f.cap]) out.push(`Memakan ${PIECE[f.cap]}.`);
-  if (f.threat && PIECE[f.threat.piece] && SQ.test(f.threat.square))
-    out.push(`Mengancam ${PIECE[f.threat.piece]} di ${f.threat.square}.`);
+  if (threat) out.push(`Mengancam ${PIECE[f.threat.piece]} di ${f.threat.square}.`);
   if (SAN.test(f.best) && f.best !== f.san) out.push(`Yang terbaik: ${f.best}.`);
   if (SAN.test(f.reply)) out.push(`Balasan terkuat berikutnya: ${f.reply}.`);
   if (f.mode === 'best') out.push('Jelaskan kenapa langkah terbaik itu disarankan.');
@@ -205,16 +245,16 @@ async function audioDirect(text, voice) {
   return buf ? { audio: buf.toString('base64') } : {};
 }
 
-async function askAI(coach, english, facts) {
+async function askAI(coach, english, facts, me) {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) { console.error('ai: missing OPENROUTER_API_KEY'); return ''; }
 
   async function call(withReasoning) {
     const body = {
       model: process.env.OPENROUTER_MODEL || MODEL,
-      max_tokens: 600,
-      temperature: 0.7,
-      messages: [{ role: 'system', content: prompt(coach, english) }, { role: 'user', content: facts }]
+      max_tokens: 3000, // reasoning selalu aktif dan ikut memakan token
+      temperature: 0.4,
+      messages: [{ role: 'system', content: prompt(coach, english, me) }, { role: 'user', content: facts }]
     };
     if (withReasoning) body.reasoning = { effort: 'low' };
     return fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -241,6 +281,14 @@ async function askAI(coach, english, facts) {
     console.error('ai', e);
     return '';
   }
+}
+
+/* tolak jawaban yang menyebut jenis bidak di luar fakta */
+function ghost(text, facts) {
+  return ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'].some((p) => {
+    const re = new RegExp('\\b' + p + 's?\\b', 'i');
+    return re.test(text) && !re.test(facts);
+  });
 }
 
 /* ---------- handler ---------- */
@@ -281,12 +329,13 @@ module.exports = async function handler(req, res) {
   }
 
   /* 3. teks review */
-  const facts = buildFacts(b.facts);
+  const facts = buildFacts(b.facts, english);
   if (!facts) return res.status(400).json({ error: 'bad_facts' });
 
   const f = b.facts;
-  const key = hashKey([CACHE_V, 'review', kcoach, english, process.env.OPENROUTER_MODEL || MODEL,
-    f.player === 'me' ? 'me' : 'op', f.mode === 'best' || f.mode === 'why' ? f.mode : '',
+  const me = f.player === 'me';
+  const key = hashKey([CACHE_V, 'review', process.env.COACH_AI || '', kcoach, english, process.env.OPENROUTER_MODEL || MODEL,
+    me ? 'me' : 'op', f.mode === 'best' || f.mode === 'why' ? f.mode : '',
     f.san, f.cat, SAN.test(f.best) ? f.best : '', SAN.test(f.reply) ? f.reply : '',
     f.piece, f.to, PIECE[f.cap] ? f.cap : '',
     f.threat && PIECE[f.threat.piece] && SQ.test(f.threat.square) ? f.threat.piece + f.threat.square : '']);
@@ -299,7 +348,12 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  let text = await askAI(coach, english, facts);
+  /* set env COACH_AI=0 untuk memakai teks bawaan tanpa AI */
+  const useAI = process.env.COACH_AI !== '0';
+  let text = useAI ? await askAI(coach, english, facts, me) : fallbackText(f, english);
+  /* model kecil bisa salah pemilik bidak: tolak jawaban yang tidak diawali subjek yang benar */
+  if (english && f.mode !== 'best' && !(me ? /^You(?!r opponent)/ : /^Your opponent/).test(text)) text = '';
+  if (useAI && english && ghost(text, facts)) text = '';
   let fallback = false;
   if (!text) { text = fallbackText(f, english); fallback = true; }
 
@@ -310,3 +364,5 @@ module.exports = async function handler(req, res) {
   }
   return res.status(200).json({ text, key, fallback });
 };
+
+module.exports.config = { maxDuration: 60 };
