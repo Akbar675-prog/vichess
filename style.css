@@ -754,6 +754,9 @@ select.ep-in { background: #2f2d2a; }
 .ci-ic{width:62%;height:62%;fill:#fff}
 .cr-top{display:flex;align-items:flex-end;gap:12px;padding:10px 12px}
 .cr-top>img{width:72px;height:88px;object-fit:contain;flex:none}
+.cr-top>#crFace{width:72px;height:88px;flex:none;display:flex;align-items:flex-end}
+.cr-top>#crFace[hidden]{display:none}
+#crFace canvas{width:72px;height:72px}
 .cr-say{position:relative;flex:1;min-height:118px;background:#fff;color:#262421;border-radius:16px;padding:12px 14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .cr-say::before{content:"";position:absolute;left:-10px;bottom:20px;border:11px solid transparent;border-left:0;border-right-color:#fff}
 .cr-t{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900}
