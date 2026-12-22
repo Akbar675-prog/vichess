@@ -50,7 +50,27 @@ function localEval(pos) {
   return { cp: top, best: uciOf(best) };
 }
 
+var anRunning = {};
+var SCAN_HTML = '<div class="scan-box"><h3>Memindai Permainan…</h3><p id="scanTxt">Menyiapkan mesin…</p><div class="scan-bar"><i id="scanBar"></i></div></div>';
 function runAnalysis(g, onDone, quiet) {
+  /* partai yang sedang dianalisis tidak dipindai dua kali, cukup ikut menunggu */
+  var waiting = anRunning[g.id];
+  if (waiting) {
+    if (!quiet) openSheet(SCAN_HTML, { lock: true });
+    waiting.push({ fn: onDone, quiet: quiet, g: g });
+    return;
+  }
+  var waiters = anRunning[g.id] = [{ fn: onDone, quiet: quiet, g: g }];
+  function finish(ok) {
+    delete anRunning[g.id];
+    if (waiters.some(function (w) { return !w.quiet; })) { closeSheet(); if (!ok) toast('Analisis gagal.'); }
+    waiters.forEach(function (w) {
+      if (ok) { w.g.review = g.review; w.fn(w.g); }
+      else if (w.quiet) w.fn(null);
+    });
+  }
+  /* bisa ada dua bilah progres (dialog akhir dan lembar pindai), perbarui semuanya */
+  function each(sel, f) { [].forEach.call(document.querySelectorAll(sel), f); }
   var pos = fromFEN(START_FEN), list = [pos], mvs = [], ev = [], useSf = false;
   g.moves.every(function (x) {
     var m = legalMoves(pos).filter(function (y) { return uciOf(y) === x.uci; })[0];
@@ -58,7 +78,7 @@ function runAnalysis(g, onDone, quiet) {
     pos = makeMove(pos, m); list.push(pos); mvs.push(m); return true;
   });
   var total = mvs.length;
-  if (!quiet) openSheet('<div class="scan-box"><h3>Memindai Permainan…</h3><p id="scanTxt">Menyiapkan mesin…</p><div class="scan-bar"><i id="scanBar"></i></div></div>', { lock: true });
+  if (!quiet) openSheet(SCAN_HTML, { lock: true });
 
   function evalAt(i) {
     var p = list[i];
@@ -74,8 +94,8 @@ function runAnalysis(g, onDone, quiet) {
     if (i > total) return Promise.resolve();
     return evalAt(i).then(function (r) {
       ev.push(r);
-      if ($('scanBar')) $('scanBar').style.width = Math.round(i / (total || 1) * 100) + '%';
-      if ($('scanTxt')) $('scanTxt').textContent = i + ' / ' + total + ' langkah';
+      each('#scanBar', function (el) { el.style.width = Math.round(i / (total || 1) * 100) + '%'; });
+      each('#scanTxt', function (el) { el.textContent = i + ' / ' + total + ' langkah'; });
       return scan(i + 1);
     });
   }
@@ -131,6 +151,6 @@ function runAnalysis(g, onDone, quiet) {
 
   (SF.state === 'ready' && SF.w ? Promise.resolve() : sfLoad()).then(function () { useSf = true; }, function () {})
     .then(function () { return scan(0); })
-    .then(function () { build(); if (!quiet) closeSheet(); onDone(g); })
-    .catch(function (e) { console.error(e); if (!quiet) { closeSheet(); toast('Analisis gagal.'); } else onDone(null); });
+    .then(function () { build(); finish(true); })
+    .catch(function (e) { console.error(e); finish(false); });
 }
