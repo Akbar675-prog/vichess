@@ -9,8 +9,11 @@ function openReview(g) {
       playSfx('brilliant');
     }
   }
-  if (!g.review || g.review.v !== 2) runAnalysis(g, function (res) { renderReview(res); show('review'); maybePlayBrilliant(res); });
-  else { renderReview(g); show('review'); maybePlayBrilliant(g); }
+  function open(game) {
+    withVoices(game, function () { renderReview(game); show('review'); maybePlayBrilliant(game); });
+  }
+  if (!g.review || g.review.v !== 2) runAnalysis(g, open);
+  else open(g);
 }
 
 function renderEvalGraph(evals) {
@@ -32,7 +35,6 @@ function renderEvalGraph(evals) {
 
 function renderReview(g) {
   var r = g.review;
-  if (prefetchVoices) prefetchVoices(g);
   $('rvGraph').innerHTML = renderEvalGraph(r.evals);
   var myName = g.you === 'w' ? g.myName : g.oppName;
   var blName = g.you === 'b' ? g.myName : g.oppName;
@@ -106,7 +108,7 @@ function revPositions(g) {
 }
 var PID = { p:'pion', n:'kuda', b:'gajah', r:'benteng', q:'menteri', k:'raja' };
 $('rpBack').onclick = function () { stopCoachGreeting(); show('review'); };
-var renderRevPlay, prefetchVoices;
+var renderRevPlay, withVoices;
 (function () {
   var NAMA = PID, mode = '', seen = '';
 
@@ -181,37 +183,104 @@ var renderRevPlay, prefetchVoices;
           (promo ? ', promoting to ' + EN_PIECE[promo.charAt(1).toLowerCase()] : '');
       });
   }
-  /* suara Fish dari server; hasilnya diingat supaya pemutaran berikutnya instan */
-  var voiceUrls = {}, batch = 0;
-  function voiceUrl(coach, text) {
-    var say = spoken(text), k = coach.id + '|' + say;
-    if (!voiceUrls[k]) {
-      voiceUrls[k] = VC.token().then(function (tk) {
-        if (!tk) throw new Error('belum masuk');
-        return fetch('/api/coach/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
-          body: JSON.stringify({ coach: coach.id, text: say })
-        });
-      }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(function (d) { return d.url; });
-      voiceUrls[k].catch(function () { delete voiceUrls[k]; });
-    }
-    return voiceUrls[k];
+  /* suara Fish dari server (tersimpan di Supabase Storage). URL dicatat di g.review.voices,
+     file MP3 diunduh ke memori supaya pemutaran langsung jalan */
+  var voiceSrcs = {}, jobs = {};
+  function timedFetch(url, opt) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 30000);
+    opt = opt || {};
+    opt.signal = c.signal;
+    return fetch(url, opt).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(function (b) { clearTimeout(t); return b; }, function (e) { clearTimeout(t); throw e; });
   }
-  /* siapkan suara semua langkah di belakang layar, dua sekaligus; berhenti kalau server gagal */
-  prefetchVoices = function (g) {
-    var coach = coachById(coachSelId), run = ++batch;
-    if (isMuted || VOICED.indexOf(coach.id) < 0) return;
-    var ps = revPositions(g), n = 1;
-    function next() {
-      if (run !== batch || n >= ps.length) return;
-      voiceUrl(coach, coachText(factsFor(g, ps, n++, ''))).then(next, function (e) { console.warn('tts', e); });
+  function requestUrl(coach, say) {
+    return VC.token().then(function (tk) {
+      if (!tk) throw new Error('belum masuk');
+      return timedFetch('/api/coach/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
+        body: JSON.stringify({ coach: coach.id, text: say })
+      });
+    }).then(function (b) { return b.text(); }).then(function (t) { return JSON.parse(t).url; });
+  }
+  /* -> Promise src yang siap diputar */
+  function voiceSrc(g, coach, text) {
+    var say = spoken(text), k = coach.id + '|' + say;
+    if (!voiceSrcs[k]) {
+      var all = g.review.voices || (g.review.voices = {});
+      var saved = all[coach.id] || (all[coach.id] = {});
+      var load = function (url) {
+        saved[say] = url;
+        return timedFetch(url).then(function (b) { return URL.createObjectURL(b); });
+      };
+      var fresh = function () {
+        return requestUrl(coach, say).then(function (url) {
+          /* kalau unduhan gagal, tetap putar langsung dari URL */
+          return load(url).catch(function () { return url; });
+        });
+      };
+      voiceSrcs[k] = saved[say] ? load(saved[say]).catch(function () { delete saved[say]; return fresh(); }) : fresh();
+      voiceSrcs[k].catch(function () { delete voiceSrcs[k]; });
     }
-    next(); next();
+    return voiceSrcs[k];
+  }
+  function savedCount(g, coach) {
+    return Object.keys((g.review.voices && g.review.voices[coach.id]) || {}).length;
+  }
+  /* siapkan narasi semua langkah, dua sekaligus; berhenti setelah 3 gagal beruntun */
+  function prepare(g, coach) {
+    var id = g.id + '|' + coach.id;
+    if (jobs[id]) return jobs[id];
+    var ps = revPositions(g), texts = [], n, before = savedCount(g, coach);
+    for (n = 1; n < ps.length; n++) texts.push(coachText(factsFor(g, ps, n, '')));
+    var job = jobs[id] = { done: 0, total: texts.length, failed: 0, onStep: null };
+    var i = 0, streak = 0;
+    function next() {
+      if (i >= texts.length || streak >= 3) return Promise.resolve();
+      return voiceSrc(g, coach, texts[i++]).then(function () { streak = 0; }, function (e) {
+        streak++; job.failed++; console.warn('tts', e);
+      }).then(function () {
+        job.done++;
+        if (job.onStep) job.onStep();
+        return next();
+      });
+    }
+    job.promise = Promise.all([next(), next()]).then(function () {
+      delete jobs[id];
+      job.failed += job.total - job.done;
+      if (savedCount(g, coach) !== before) saveHistoryAll(g);
+    });
+    return job;
+  }
+  /* tahan halaman review sampai suara siap; bisa dilewati */
+  withVoices = function (g, done) {
+    var coach = coachById(coachSelId);
+    if (isMuted || VOICED.indexOf(coach.id) < 0 || !g.moves.length) { done(); return; }
+    var job = prepare(g, coach), opened = false;
+    openSheet('<div class="scan-box"><h3>Menyiapkan Suara…</h3><p id="voTxt"></p><div class="scan-bar"><i id="voBar"></i></div>' +
+      '<div class="btns"><button class="btn ghost" id="voSkip">Lewati</button></div></div>', { lock: true });
+    function paint() {
+      if (opened || !$('voTxt')) return;
+      $('voTxt').textContent = job.done + ' / ' + job.total + ' langkah';
+      $('voBar').style.width = Math.round(job.done / job.total * 100) + '%';
+    }
+    function finish() {
+      if (opened) return;
+      opened = true; job.onStep = null;
+      closeSheet(); done();
+    }
+    job.onStep = paint;
+    $('voSkip').onclick = finish;
+    paint();
+    job.promise.then(function () {
+      if (!opened && job.failed) toast('Sebagian suara belum siap.');
+      finish();
+    }, function (e) { console.error('tts', e); finish(); });
   };
   var warned = false, oldLines = {};
-  function speak(coach, text, key, facts) {
+  function speak(g, coach, text, key, facts) {
     if (isMuted) return;
     function live() { return seen === key && !$('s-revplay').hidden; }
     function play(src, said) {
@@ -219,7 +288,7 @@ var renderRevPlay, prefetchVoices;
       playVoice(src);
       talk(said);
     }
-    voiceUrl(coach, text).then(function (url) { play(url, text); }).catch(function (e) {
+    voiceSrc(g, coach, text).then(function (src) { play(src, text); }).catch(function (e) {
       console.warn('tts', e);
       if (!warned) { warned = true; toast('Suara baru belum aktif (' + e.message + '), memakai suara server lama.'); }
       if (live()) oldVoice(coach, facts, key, live, play).catch(function (er) { console.error('tts lama', er); });
@@ -392,7 +461,7 @@ var renderRevPlay, prefetchVoices;
     if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
     hush();
     stopCoachGreeting();
-    if (facts && VOICED.indexOf(coach.id) >= 0) speak(coach, text, key, facts);
+    if (facts && VOICED.indexOf(coach.id) >= 0) speak(g, coach, text, key, facts);
   };
 
   function go(i) { rpIdx = i; renderRevPlay(); }
