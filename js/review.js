@@ -104,10 +104,10 @@ function revPositions(g) {
   return arr;
 }
 var PID = { p:'pion', n:'kuda', b:'gajah', r:'benteng', q:'menteri', k:'raja' };
-$('rpBack').onclick = function () { show('review'); };
+$('rpBack').onclick = function () { stopCoachGreeting(); show('review'); };
 var renderRevPlay;
 (function () {
-  var NAMA = PID, mode = '', seen = '', cache = {}, timer = null;
+  var NAMA = PID, mode = '', seen = '';
 
   var IC = {
     best: 'M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.1 5.5 22l1.7-7.4-5.7-5 7.5-.7z',
@@ -151,38 +151,92 @@ var renderRevPlay;
     });
   }
 
-  function audioSrc(d) { return d && (d.audioUrl || (d.audio ? 'data:audio/mpeg;base64,' + d.audio : '')); }
-
-  function askAI(key, facts, coach) {
-    clearTimeout(timer);
-    var ck = key + ':' + coach.id, voiced = VOICED.indexOf(coach.id) >= 0;
-    function live() { return seen === key && !$('s-revplay').hidden; }
-    function paintText(t) { if (live() && t && $('crText')) $('crText').textContent = t; }
-    function paintAudio(src) { if (live() && src) playVoice(src); }
-    function getAudio(e) {
-      if (!voiced) return;
-      if (e.src) { paintAudio(e.src); return; }
-      if (!e.key) return;
-      apiCoach({ coach: coach.name, say: true, key: e.key }).then(function (a) {
-        e.src = audioSrc(a);
-        paintAudio(e.src);
-      }).catch(function (er) { console.error('tts', er); });
-    }
-
-    var hit = cache[ck];
-    if (hit) { paintText(hit.text); getAudio(hit); return; }
-
-    timer = setTimeout(function () {
-      apiCoach({ coach: coach.name, facts: facts }).then(function (d) {
-        var e = cache[ck] = { text: d.text, key: d.key, src: audioSrc(d) };
-        paintText(e.text);
-        getAudio(e);
-      }).catch(function (er) {
-        console.error('AI coach', er);
-        if (voiced) paintText((facts.player === 'me' ? 'You' : 'Your opponent') + ' played ' + facts.san +
-          (facts.best && facts.best !== facts.san ? ', but the best move was ' + facts.best + '.' : ', and that was the best move.'));
+  /* teks coach dibuat di perangkat, tanpa AI */
+  var EN_PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  var EN_CAT = {
+    brilliant: 'A brilliant move!', great: 'A great move!', best: 'That is the best move.', excellent: 'Excellent move.',
+    good: 'A good move.', book: 'This is a book move.', inaccuracy: 'That is an inaccuracy.', mistake: 'That is a mistake.',
+    miss: 'A chance was missed.', blunder: 'That is a blunder.'
+  };
+  function coachText(f) {
+    if (f.mode === 'best') return 'The best choice here was ' + f.best + ', shown by the green arrow.';
+    var bad = ['inaccuracy', 'mistake', 'miss', 'blunder'].indexOf(f.cat) >= 0;
+    var t = (f.player === 'me' ? 'You' : 'Your opponent') + ' played ' + f.san + '. ';
+    if (f.mate) return t + 'Checkmate!';
+    t += EN_CAT[f.cat] || '';
+    if (f.cap) t += ' It captures the ' + EN_PIECE[f.cap] + '.';
+    if (f.check) t += ' Check!';
+    if (f.threat) t += ' It threatens the ' + EN_PIECE[f.threat.piece] + ' on ' + f.threat.square + '.';
+    if (bad && f.best !== f.san) t += ' Better was ' + f.best + '.';
+    if (f.reply && (bad || f.mode === 'why')) t += ' The strongest reply is ' + f.reply + '.';
+    return t;
+  }
+  /* ubah notasi menjadi kata-kata supaya enak dibacakan */
+  function spoken(t) {
+    return t.replace(/O-O-O/g, 'castles queenside').replace(/O-O/g, 'castles kingside')
+      .replace(/\b([KQRBN])?([a-h]?[1-8]?)(x)?([a-h][1-8])(=[QRBN])?[+#]?/g, function (m, p, from, x, to, promo) {
+        if (!p && !x && !promo && !/[+#]$/.test(m)) return m;
+        return (p ? EN_PIECE[p.toLowerCase()] : 'pawn') + (x ? ' takes ' : ' to ') + to +
+          (promo ? ', promoting to ' + EN_PIECE[promo.charAt(1).toLowerCase()] : '');
       });
-    }, 150);
+  }
+  function speakNow(t) {
+    if (isMuted || !window.speechSynthesis) return;
+    var u = new SpeechSynthesisUtterance(spoken(t));
+    u.lang = 'en-US'; u.rate = 1.05;
+    speechSynthesis.cancel();
+    u.onstart = function () { if (utter === u) talk(u.text); };
+    u.onend = u.onerror = function () { if (utter === u) hush(); };
+    utter = u;
+    speechSynthesis.speak(u);
+  }
+
+  /* karakter di review: diam, hanya mulut yang bergerak (tanpa animasi sapaan) */
+  var utter = null, face = null, faceId = '';
+  function hush() {
+    lipToken++;
+    clearTimeout(lipTimer);
+    if (face) showViseme(face, 'X');
+  }
+  function talk(text) {
+    if (!face) return;
+    var inst = face, seq = textToVisemes(text), token = ++lipToken, i = 0;
+    lipPrev = null; lipFake = null;
+    lipReuse = (inst.animationNames || []).filter(function (n) { return /mouth|talk|speak|lip|mimic|speech/i.test(n) && !/^visemes_/.test(n); });
+    (function step() {
+      if (token !== lipToken || face !== inst) return;
+      if (!speechSynthesis.speaking || $('s-revplay').hidden) { showViseme(inst, 'X'); return; }
+      var st = seq[i++ % seq.length];
+      showViseme(inst, st.v);
+      lipTimer = setTimeout(step, Math.round(Math.max(100, 80 * st.w)));
+    })();
+  }
+  function reviewFace(coach) {
+    var img = $('crAv'), ok = coach.rive && CONFIG.rive.supported.indexOf(coach.id) >= 0 && window.rive && window.rive.Rive;
+    if (faceId === (ok ? coach.id : '')) return;
+    if (face) { try { face.cleanup(); } catch (e) {} face = null; }
+    var old = $('crFace');
+    if (old) old.remove();
+    img.hidden = false;
+    faceId = ok ? coach.id : '';
+    if (!ok) return;
+    var box = document.createElement('div'), cv = document.createElement('canvas');
+    box.id = 'crFace'; box.hidden = true;
+    cv.width = cv.height = 392;
+    box.appendChild(cv);
+    img.parentNode.insertBefore(box, img);
+    var inst = new window.rive.Rive({
+      src: coachRivUrl(coach), canvas: cv, autoplay: false,
+      onLoad: function () {
+        if (faceId !== coach.id || !box.parentNode) return;
+        img.hidden = true; box.hidden = false;
+        inst.resizeDrawingSurfaceToCanvas();
+        face = inst;
+        showViseme(face, 'X');
+        if (window.speechSynthesis && speechSynthesis.speaking && utter) talk(utter.text);
+      },
+      onLoadError: function (e) { console.warn('[Lip] review', e); }
+    });
   }
 
   renderRevPlay = function () {
@@ -252,7 +306,8 @@ var renderRevPlay;
     var ev = g.review.evals[rpIdx] || 0, coach = coachById(coachSelId);
     var evt = Math.abs(ev) > 29000 ? 'Mat' : (ev > 0 ? '+' : '') + (ev / 100).toFixed(2);
     $('crAv').src = coachImgUrl(coach);
-    if (VOICED.indexOf(coach.id) >= 0) text = facts ? '…' : "Ready? Tap Selanjutnya and we'll go through it move by move.";
+    reviewFace(coach);
+    if (VOICED.indexOf(coach.id) >= 0) text = facts ? coachText(facts) : "Ready? Tap Selanjutnya and we'll go through it move by move.";
     $('crSay').innerHTML = '<div class="cr-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
       '<span>' + esc(title) + '</span><em>' + evt + '</em></div><p id="crText">' + esc(text) + '</p>';
     var bar = $('crEval').style;
@@ -270,8 +325,9 @@ var renderRevPlay;
     }).join('');
     var cur = list.querySelector('.cur');
     if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
+    hush();
     stopCoachGreeting();
-    if (facts) askAI(key, facts, coach); else clearTimeout(timer);
+    if (facts && VOICED.indexOf(coach.id) >= 0) speakNow(text);
   };
 
   function go(i) { rpIdx = i; renderRevPlay(); }

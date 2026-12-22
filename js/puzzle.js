@@ -11,11 +11,16 @@ var PZ_PARTS = [
 var PZ_MAX = PZ_PARTS.length * PZ_LEVELS;
 var pz = null, pzTab = -1;
 
+/* akun masuk punya kunci sendiri; tamu memakai kunci dasar */
+function pzUid() { return profile && !guest && profile.id ? profile.id : ''; }
+function pzKey() { return pzUid() ? PZ_KEY + ':' + pzUid() : PZ_KEY; }
 function pzLoad() {
-  var d = null;
-  try { d = JSON.parse(lsGet(PZ_KEY) || 'null'); } catch (e) {}
+  var d = null, uid = pzUid(), raw = lsGet(pzKey()), owner = lsGet('vichess.puzzle.owner');
+  /* progres lama di perangkat ini diberikan ke akun pertama yang masuk */
+  if (!raw && uid && (!owner || owner === uid)) { raw = lsGet(PZ_KEY); lsSet('vichess.puzzle.owner', uid); }
+  try { d = JSON.parse(raw || 'null'); } catch (e) {}
   if (!d || !d.q) d = { xp: 0, streak: 0, best: 0, solved: 0, q: {}, cur: null };
-  if (!d.moved) pzMigrate(d);
+  if (!d.moved && (!uid || lsGet('vichess.puzzle.owner') === uid)) pzMigrate(d);
   /* buang antrean Kayu lama yang isinya hanya skakmat 1 langkah */
   if (d.mix !== 2) {
     delete d.q[0];
@@ -42,7 +47,23 @@ function pzLeft(n, streak) {
   while (sum < left) { k++; sum += PZ_PARTS[n.part].xp + pzBonus(streak + k); }
   return 'Sisa ' + left.toLocaleString('id-ID') + ' XP · sekitar ' + k + ' puzzle lagi';
 }
-function pzSave(d) { lsSet(PZ_KEY, JSON.stringify(d)); }
+function pzSave(d) {
+  lsSet(pzKey(), JSON.stringify(d));
+  if (pzUid() && VC.ok()) VC.puzzleSave(pzUid(), d).catch(function (e) { console.warn('puzzle save', e); });
+}
+/* ambil progres akun dari Supabase; XP tertinggi yang dipakai */
+function pzSync() {
+  var uid = pzUid();
+  if (!uid || !VC.ok()) return;
+  VC.puzzleLoad(uid).then(function (cloud) {
+    if (uid !== pzUid()) return;
+    var d = pzLoad();
+    if (cloud && cloud.q && cloud.xp > d.xp) {
+      lsSet(pzKey(), JSON.stringify(cloud));
+      if (!$('s-puzzle').hidden) renderPuzzleMap();
+    } else pzSave(d);
+  }).catch(function (e) { console.warn('puzzle sync', e); });
+}
 function pzNeed(level) { return 2000 + (level - 1) * 100; }
 function pzBonus(streak) { return Math.min(500, Math.floor(streak / 10) * 100); }
 function pzInfo(xp) {

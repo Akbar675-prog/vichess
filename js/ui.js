@@ -43,7 +43,7 @@ function show(n) {
     renderNav('navHome', 'home');
     try { renderHome(); } catch (e) { console.error('renderHome', e); }
   }
-  if (n === 'puzzle') { renderNav('navPuzzle', 'puzzle'); renderPuzzleMap(); }
+  if (n === 'puzzle') { renderNav('navPuzzle', 'puzzle'); renderPuzzleMap(); pzSync(); }
   if (n === 'solve') $('svAv').src = coachImgUrl(coachById(coachSelId));
   if (n === 'new') syncCoachUI();
   if (n === 'more') { renderNav('navMore', 'more'); try { renderMore(); } catch (e) { console.error('renderMore', e); } }

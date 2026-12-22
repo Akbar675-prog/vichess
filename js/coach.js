@@ -175,18 +175,67 @@ function runLipSync(coach, inst, container) {
     container.appendChild(lipFake);
   }
   var seq = textToVisemes(coach.say);
-  var token = ++lipToken, base = coach.msPerSound, idx = 0;
-  console.log('[Lip]', coach.id, seq.map(function (x) { return x.v; }).join(''),
-    haveViseme ? '(visemes_*)' : lipReuse.length ? '(reuse)' : '(mulut palsu)');
+  var words = seq.filter(function (x) { return x.v !== 'X'; });
+  var total = seq.reduce(function (n, x) { return n + x.w; }, 0);
+  var token = ++lipToken, begin = Date.now(), shown = 'X', changed = 0;
 
   function step() {
     if (token !== lipToken || activeRive !== inst) return;
-    if (idx >= seq.length) { showViseme(inst, 'X'); return; }
-    var st = seq[idx++];
-    showViseme(inst, st.v);
-    lipTimer = setTimeout(step, Math.round(base * st.w));
+    var a = activeVo, v = 'X', done = false, now = Date.now();
+    if (a) {
+      var env = a.src ? voiceEnvelope(a.src) : null, t = a.currentTime;
+      if (a.ended) done = true;
+      else if (!a.paused && t > 0 && env !== 'wait') {
+        if (env) {
+          var i = Math.floor(t / LIP_FRAME);
+          if (env.cum[i] > (env.cum[i - 1] || 0)) v = pickViseme(words, (env.cum[i] - 0.5) / env.total);
+        } else if (isFinite(a.duration) && a.duration) v = pickViseme(seq, t / a.duration);
+      }
+    } else if (isMuted || now - begin > 6000) {
+      /* tanpa suara: gerak pelan mengikuti teks */
+      var part = (now - begin) / (total * 130);
+      if (part >= 1) done = true; else v = pickViseme(seq, part);
+    }
+    if (done) { showViseme(inst, 'X'); return; }
+    /* tahan tiap bentuk mulut sebentar supaya halus */
+    if (v !== shown && now - changed >= 90) { showViseme(inst, v); shown = v; changed = now; }
+    lipTimer = setTimeout(step, 30);
   }
   step();
+}
+
+var LIP_FRAME = 0.04, lipEnv = {};
+
+/* bentuk mulut pada posisi frac (0 sampai 1) dari urutan berbobot */
+function pickViseme(seq, frac) {
+  var sum = seq.reduce(function (n, x) { return n + x.w; }, 0), at = frac * sum, i;
+  for (i = 0; i < seq.length; i++) { at -= seq[i].w; if (at < 0) return seq[i].v; }
+  return 'X';
+}
+
+/* hitung bagian mana yang bersuara; cum = jumlah bingkai bersuara sampai titik itu */
+function loudness(data, rate) {
+  var size = Math.round(rate * LIP_FRAME), rms = [], i, j, sum, max = 0, cum = [], total = 0;
+  for (i = 0; i < data.length; i += size) {
+    for (sum = 0, j = i; j < i + size && j < data.length; j++) sum += data[j] * data[j];
+    rms.push(Math.sqrt(sum / size));
+    max = Math.max(max, rms[rms.length - 1]);
+  }
+  for (i = 0; i < rms.length; i++) { if (rms[i] > max * 0.08) total++; cum.push(total); }
+  return total ? { cum: cum, total: total } : null;
+}
+
+/* 'wait' = sedang dibaca, null = tidak bisa dibaca (mis. ditolak CORS) */
+function voiceEnvelope(src) {
+  if (src in lipEnv) return lipEnv[src];
+  lipEnv[src] = 'wait';
+  var Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!Ctx) return (lipEnv[src] = null);
+  fetch(src).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(function (buf) { return new Promise(function (ok, no) { new Ctx(1, 1, 44100).decodeAudioData(buf, ok, no); }); })
+    .then(function (au) { lipEnv[src] = loudness(au.getChannelData(0), au.sampleRate); })
+    .catch(function (e) { console.warn('[Lip] suara tidak bisa dibaca', e); lipEnv[src] = null; });
+  return 'wait';
 }
 
 var VOICED = ['magnus', 'hikaru', 'mittens', 'levy'], voiceSeq = 0, lineCache = {};
@@ -218,6 +267,7 @@ function playVoice(src) {
 function stopCoachGreeting() {
   voiceSeq++;
   lipToken++;
+  if (window.speechSynthesis) speechSynthesis.cancel();
   if (lipTimer) { clearTimeout(lipTimer); lipTimer = 0; }
   lipPrev = null; lipReuse = []; lipFake = null;
   if (activeVo) { try { activeVo.pause(); activeVo.src = ''; } catch (e) {} activeVo = null; }

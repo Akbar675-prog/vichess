@@ -140,6 +140,16 @@ window.VC = (function () {
     });
   });
   }
+  function puzzleLoad(uid) {
+    return sb.from('puzzle_progress').select('data').eq('user_id', uid).maybeSingle().then(function (r) {
+      if (r.error) throw r.error; return r.data ? r.data.data : null;
+    });
+  }
+  function puzzleSave(uid, d) {
+    return sb.from('puzzle_progress').upsert({ user_id: uid, xp: d.xp, data: d }, { onConflict: 'user_id' }).then(function (r) {
+      if (r.error) throw r.error;
+    });
+  }
   var chans = {};
   function pvpFind() { return rpc('pvp_find'); }
   function pvpCancel() { return rpc('pvp_cancel').catch(function () {}); }
@@ -149,7 +159,7 @@ window.VC = (function () {
   function oppProfile(id) { return sb.from('profiles').select('id,name,elo,title,avatar_url').eq('id', id).single().then(function (r) { if (r.error) throw r.error; return r.data; }); }
   function watch(id, cb) { try { chans[id] = sb.channel('m' + id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matches', filter: 'id=eq.' + id }, function (p) { cb(p.new); }).subscribe(); } catch (e) {} }
   function unwatch(id) { if (chans[id]) { try { sb.removeChannel(chans[id]); } catch (e) {} delete chans[id]; } }
-  return { pvpFind: pvpFind, histLoad: histLoad, histSave: histSave, pvpCancel: pvpCancel, pvpMove: pvpMove, pvpAct: pvpAct, pvpGet: pvpGet, oppProfile: oppProfile, watch: watch, unwatch: unwatch,
+  return { puzzleLoad: puzzleLoad, puzzleSave: puzzleSave, pvpFind: pvpFind, histLoad: histLoad, histSave: histSave, pvpCancel: pvpCancel, pvpMove: pvpMove, pvpAct: pvpAct, pvpGet: pvpGet, oppProfile: oppProfile, watch: watch, unwatch: unwatch,
     init: init, ok: function () { return ready; }, signUp: signUp, signIn: signIn, signOut: signOut, restore: restore, getProfile: getProfile,
     uploadAvatar: uploadAvatar, updateName: updateName, updateProfile: updateProfile, getByName: getByName, saveCrowns: saveCrowns, claimEvent: claimEvent, submitBotGame: submitBotGame, leaderboard: leaderboard, errText: errText };
 })();
