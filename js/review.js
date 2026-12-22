@@ -210,13 +210,35 @@ var renderRevPlay, prefetchVoices;
     }
     next(); next();
   };
-  function speak(coach, text, key) {
+  var warned = false, oldLines = {};
+  function speak(coach, text, key, facts) {
     if (isMuted) return;
-    voiceUrl(coach, text).then(function (url) {
-      if (seen !== key || $('s-revplay').hidden) return;
-      playVoice(url);
-      talk(text);
-    }).catch(function (e) { console.warn('tts', e); });
+    function live() { return seen === key && !$('s-revplay').hidden; }
+    function play(src, said) {
+      if (!src || !live()) return;
+      playVoice(src);
+      talk(said);
+    }
+    voiceUrl(coach, text).then(function (url) { play(url, text); }).catch(function (e) {
+      console.warn('tts', e);
+      if (!warned) { warned = true; toast('Suara baru belum aktif (' + e.message + '), memakai suara server lama.'); }
+      if (live()) oldVoice(coach, facts, key, live, play).catch(function (er) { console.error('tts lama', er); });
+    });
+  }
+  /* jalur lama (teks dan suara dari AI), dipakai kalau /api/coach/tts gagal */
+  function oldVoice(coach, facts, key, live, play) {
+    var k = key + coach.id;
+    function src(d) { return d.audioUrl || (d.audio ? 'data:audio/mpeg;base64,' + d.audio : ''); }
+    oldLines[k] = oldLines[k] || apiCoach({ coach: coach.name, facts: facts }).then(function (d) {
+      if (src(d) || !d.key) return { text: d.text, src: src(d) };
+      return apiCoach({ coach: coach.name, say: true, key: d.key }).then(function (a) { return { text: d.text, src: src(a) }; });
+    });
+    oldLines[k].catch(function () { delete oldLines[k]; });
+    return oldLines[k].then(function (d) {
+      if (!live()) return;
+      if (d.text && $('crText')) $('crText').textContent = d.text;
+      play(d.src, d.text || '');
+    });
   }
 
   /* karakter di review: diam, hanya mulut yang bergerak (tanpa animasi sapaan) */
@@ -370,7 +392,7 @@ var renderRevPlay, prefetchVoices;
     if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
     hush();
     stopCoachGreeting();
-    if (facts && VOICED.indexOf(coach.id) >= 0) speak(coach, text, key);
+    if (facts && VOICED.indexOf(coach.id) >= 0) speak(coach, text, key, facts);
   };
 
   function go(i) { rpIdx = i; renderRevPlay(); }
