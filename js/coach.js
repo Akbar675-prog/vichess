@@ -244,7 +244,8 @@ function apiCoach(body) {
   return fetch('/api/coach/review', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined
   }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 }
 function playVoice(src) {
