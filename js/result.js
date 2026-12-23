@@ -105,7 +105,64 @@ function showResult(res, reason, ec, cr, gv) {
     show('result');
     if (gv && gv.moves && gv.moves.length && G.mode !== 'friend' && endShownId !== gv.id) openEndDlg(gv, res, reason, c);
   }
-  speakLine(c, line);
+  /* kalau dialog akhir terbuka, pelatih bersuara bicara lewat endTalk */
+  if ($('endDlg').hidden || VOICED.indexOf(c.id) < 0) speakLine(c, line);
+}
+/* komentar AI di dialog akhir, dengan mulut bergerak */
+function endTalk(g, res, reason, coach) {
+  stopCoachGreeting();
+  var el = $('edMsg'), box = $('edAv'), inst = null, loaded = false, reply = null, started = false, token = voiceSeq;
+  var plain = el.textContent;
+  function live() { return token === voiceSeq && endG === g && !$('endDlg').hidden; }
+  function start() {
+    if (started || !reply || !live()) return;
+    if (inst && !loaded) return; /* tunggu karakternya siap */
+    started = true;
+    var src = reply.audioUrl || (reply.audio ? 'data:audio/mpeg;base64,' + reply.audio : '');
+    el.textContent = reply.text || plain;
+    if (src) playVoice(src);
+    if (inst) runLipSync(Object.assign({}, coach, { say: el.textContent, msPerSound: coach.msPerSound || 1 }), inst, box);
+  }
+  el.innerHTML = '<span class="ticontainer"><span class="tiblock"><span class="tidot"></span><span class="tidot"></span><span class="tidot"></span></span></span>';
+
+  if (coach.rive && CONFIG.rive.supported.indexOf(coach.id) >= 0 && window.rive && window.rive.Rive) {
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = 392;
+    cv.style.width = cv.style.height = '100%';
+    var fail = function () {
+      inst = null;
+      box.innerHTML = '<img class="avsvg" src="' + coachImgUrl(coach) + '" alt="' + esc(coach.name) + '">';
+      start();
+    };
+    box.innerHTML = '';
+    box.appendChild(cv);
+    try {
+      inst = activeRive = new window.rive.Rive({
+        src: coachRivUrl(coach), canvas: cv, autoplay: false,
+        onLoad: function () {
+          if (activeRive !== inst) return;
+          inst.resizeDrawingSurfaceToCanvas();
+          showViseme(inst, 'X');
+          loaded = true;
+          start();
+        },
+        onLoadError: fail
+      });
+    } catch (e) { fail(); }
+  }
+
+  var result = res === 'd' ? 'draw' : res === g.you ? 'win' : 'lose';
+  fetch('/api/coach/review', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ coach: coach.name, end: {
+      result: result, reason: reason, color: g.you,
+      moves: g.moves.slice(0, 8).map(function (m) { return m.san; })
+    } }),
+    signal: AbortSignal.timeout ? AbortSignal.timeout(50000) : undefined
+  }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { reply = d; start(); })
+    .catch(function (e) { console.warn('komentar akhir', e); reply = { text: plain }; start(); });
 }
 var endShownId = null, endG = null;
 var EN = ["You won! Great job. Let's review the game together.", "No worries, this is a chance to learn. Let's review it together.", "It's a draw! Let's see which moves could be better."];
@@ -140,7 +197,7 @@ function fillEndStats(g, c, kind) {
       '<span class="lb" style="color:' + ci[2] + '">' + ci[1] + '</span></div>';
   }).join('');
   $('edReview').disabled = false; $('edRevTxt').textContent = 'Ulasan Permainan';
-  if (kind === 'win' && (ct.brilliant || ct.great)) $('edMsg').textContent = (COACH_END[c.id] || COACH_END.david)[3];
+  if (VOICED.indexOf(c.id) < 0 && kind === 'win' && (ct.brilliant || ct.great)) $('edMsg').textContent = (COACH_END[c.id] || COACH_END.david)[3];
 }
 function openEndDlg(g, res, reason, c) {
   endShownId = g.id; endG = g;
@@ -165,8 +222,10 @@ function openEndDlg(g, res, reason, c) {
   $('s-game').hidden = false;
   $('s-result').classList.add('endhold');
   $('endDlg').hidden = false;
+  if (VOICED.indexOf(c.id) >= 0) endTalk(g, res, reason, c);
 }
 function closeEndDlg() {
+  stopCoachGreeting();
   $('endDlg').hidden = true; $('s-game').hidden = true; $('s-result').classList.remove('endhold');
 }
 $('edX').onclick = $('endBack').onclick = closeEndDlg;
