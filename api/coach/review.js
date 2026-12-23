@@ -245,7 +245,7 @@ async function audioDirect(text, voice) {
   return buf ? { audio: buf.toString('base64') } : {};
 }
 
-async function askAI(coach, english, facts, me) {
+async function askAI(coach, english, facts, me, system) {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) { console.error('ai: missing OPENROUTER_API_KEY'); return ''; }
 
@@ -254,7 +254,7 @@ async function askAI(coach, english, facts, me) {
       model: process.env.OPENROUTER_MODEL || MODEL,
       max_tokens: 3000, // reasoning selalu aktif dan ikut memakan token
       temperature: 0.4,
-      messages: [{ role: 'system', content: prompt(coach, english, me) }, { role: 'user', content: facts }]
+      messages: [{ role: 'system', content: system || prompt(coach, english, me) }, { role: 'user', content: facts }]
     };
     if (withReasoning) body.reasoning = { effort: 'low' };
     return fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -326,6 +326,26 @@ module.exports = async function handler(req, res) {
     if (!hit || hit.coach !== kcoach) return res.status(404).json({ error: 'no_text' });
     if (hit.audio_path) return res.status(200).json({ audioUrl: publicUrl(hit.audio_path), cached: true });
     return res.status(200).json(await audioFor(b.key, hit.text, voice));
+  }
+
+  /* komentar akhir permainan: tidak disimpan di Supabase */
+  if (b.end) {
+    const e = b.end;
+    if (!voice || !LINES[e.result] || !Array.isArray(e.moves)) return res.status(400).json({ error: 'bad_end' });
+    const moves = e.moves.slice(0, 8).filter((m) => typeof m === 'string' && SAN.test(m));
+    const white = e.color !== 'b';
+    const mine = moves.filter((m, i) => (i % 2 === 0) === white);
+    const theirs = moves.filter((m, i) => (i % 2 === 0) !== white);
+    const say = (list) => list.map((m) => sanWords(m, 'en')).join(', ') || 'none';
+    const facts = `The student played ${white ? 'White' : 'Black'} and the result for the student is: ${e.result}` +
+      `${e.reason === 'menyerah' && e.result === 'lose' ? ' (the student resigned)' : ''}. ` +
+      `Student's first moves: ${say(mine)}. Opponent's first moves: ${say(theirs)}.`;
+    const system = `You are ${coach}, a playful chess coach. The game just ended. Tease your student in a friendly way about ` +
+      'their first move or opening, then invite them to review. "You" means the student. Use only the given facts. ' +
+      'Casual English, at most 2 short sentences, under 160 characters, plain text, never insulting. ' +
+      'Style example: "Pawn to e4, huh? Wanna play like Bobby Fischer? Let\'s see how it went."';
+    const text = (await askAI(coach, true, facts, true, system)) || LINES[e.result];
+    return res.status(200).json({ text, ...(await audioDirect(text, voice)) });
   }
 
   /* 3. teks review */
