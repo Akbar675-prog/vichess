@@ -131,6 +131,39 @@ var BOTS = [
     av: {}
   },
   {
+    id: 'brando_windah',
+    name: 'Brando Franco Windah',
+    elo: 587,
+    cat: 'kreator',
+    flag: '🇮🇩',
+    say: 'Anjing lu ya semua..',
+    avatarUrl: 'https://vichess-assets.visora.my.id/bots_avatars/Windah.png',
+    depth: 1, noise: 145, rand: 0.23, q: 0,
+    av: {}
+  },
+  {
+    id: 'yudistira_ardhana',
+    name: 'Yudistira Ardhana',
+    elo: 742,
+    cat: 'kreator',
+    flag: '🇮🇩',
+    say: 'Aduh, ster gue ketangkep... tapi tenang guys, ini semua masih bagian dari trik sulap, kita lihat langkah berikutnya!',
+    avatarUrl: 'https://vichess-assets.visora.my.id/bots_avatars/Yudist.png',
+    depth: 1, noise: 100, rand: 0.1, q: 0,
+    av: {}
+  },
+  {
+    id: 'dr_nakamura',
+    name: 'Dr. Nakamura',
+    elo: 1200,
+    cat: 'kreator',
+    flag: '🇺🇸',
+    say: 'Welcome back to my disrespect speedrun. Ready to play?',
+    avatarUrl: 'https://vichess-assets.visora.my.id/bots_avatars/Dr_Nakamura.png',
+    depth: 2, noise: 10, rand: 0, q: 2,
+    av: {}
+  },
+  {
     id: 'frosty',
     name: 'Frosty',
     elo: 1350,
@@ -212,4 +245,3 @@ function crownIcons(n) {
   for (i = 0; i < n; i++) s += '<svg viewBox="0 0 60 50" fill="#f5c32c" stroke="#f5c32c" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><use href="#crown"/></svg>';
   return s;
 }
-
