@@ -188,16 +188,50 @@ var renderRevPlay;
   var TYPING = '<span class="ticontainer" role="status" aria-label="Pelatih sedang mengetik"><span class="tiblock">' +
     '<span class="tidot"></span><span class="tidot"></span><span class="tidot"></span></span></span>';
   function srcOf(d) { return d.audioUrl || (d.audio ? 'data:audio/mpeg;base64,' + d.audio : ''); }
+  /* simpanan di browser: teks di localStorage, suara di Cache Storage
+     (suara terlalu besar untuk localStorage yang cuma sekitar 5 MB) */
+  var STORE = 'vichess.coach.v1', MAX_LINES = 500;
+  function readStore() { try { return JSON.parse(lsGet(STORE)) || {}; } catch (e) { return {}; } }
+  function saveLine(k, d) {
+    var all = readStore();
+    all[k] = d;
+    Object.keys(all).slice(0, -MAX_LINES).forEach(function (old) { delete all[old]; });
+    try { lsSet(STORE, JSON.stringify(all)); } catch (e) {}
+  }
+  function audioKey(k) { return '/coach-voice/' + encodeURIComponent(k); }
+  function loadAudio(k) {
+    if (!window.caches) return Promise.resolve('');
+    return caches.open(STORE).then(function (c) { return c.match(audioKey(k)); })
+      .then(function (r) { return r ? r.blob().then(function (b) { return URL.createObjectURL(b); }) : ''; })
+      .catch(function () { return ''; });
+  }
+  function saveAudio(k, src) {
+    if (!window.caches || !src) return;
+    fetch(src).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return caches.open(STORE).then(function (c) { return c.put(audioKey(k), r); });
+    }).catch(function (e) { console.warn('simpan suara', e); });
+  }
+
   function speak(g, coach, text, key, facts) {
-    var el = $('crText'), k = key + '|' + coach.id;
+    /* kunci dari isi fakta, jadi posisi yang sama di permainan lain ikut instan */
+    var el = $('crText'), k = coach.id + '|' + JSON.stringify(facts);
     function live() { return seen === key && !$('s-revplay').hidden && el.isConnected; }
-    el.innerHTML = TYPING; /* AI sedang memikirkan teks */
+    var stored = readStore()[k];
+    if (stored) lines[k] = lines[k] || Promise.resolve(stored);
+    if (stored) el.textContent = stored.text;
+    else el.innerHTML = TYPING; /* AI sedang memikirkan teks */
     if (!lines[k]) {
-      lines[k] = apiCoach({ coach: coach.name, facts: facts });
+      lines[k] = apiCoach({ coach: coach.name, facts: facts }).then(function (d) {
+        /* teks cadangan (AI gagal) tidak disimpan supaya dicoba lagi nanti */
+        if (d.text && !d.fallback) saveLine(k, { text: d.text, key: d.key });
+        if (!d.fallback) saveAudio(k, srcOf(d));
+        return d;
+      });
       lines[k].catch(function () { delete lines[k]; });
     }
     lines[k].then(function (d) {
-      var said = d.text || text, src = srcOf(d);
+      var said = d.text || text;
       if (!live()) return;
       el.textContent = said;
       if (isMuted) return;
@@ -206,16 +240,23 @@ var renderRevPlay;
         playVoice(s);
         talk(said);
       }
-      if (src || !d.key) { play(src); return; }
-      el.insertAdjacentHTML('beforeend', ' ' + TYPING); /* AI sedang membuat audio */
-      if (!audios[k]) {
-        audios[k] = apiCoach({ coach: coach.name, say: true, key: d.key }).then(srcOf);
-        audios[k].catch(function () { delete audios[k]; });
-      }
-      return audios[k].then(function (s) {
+      return loadAudio(k).then(function (local) {
+        var src = local || srcOf(d);
+        if (src || !d.key) { play(src); return; }
         if (!live()) return;
-        el.textContent = said;
-        play(s);
+        el.insertAdjacentHTML('beforeend', ' ' + TYPING); /* AI sedang membuat audio */
+        if (!audios[k]) {
+          audios[k] = apiCoach({ coach: coach.name, say: true, key: d.key }).then(function (a) {
+            if (!d.fallback) saveAudio(k, srcOf(a));
+            return srcOf(a);
+          });
+          audios[k].catch(function () { delete audios[k]; });
+        }
+        return audios[k].then(function (s) {
+          if (!live()) return;
+          el.textContent = said;
+          play(s);
+        });
       });
     }).catch(function (e) {
       console.warn('coach', e);
