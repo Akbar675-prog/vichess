@@ -1,0 +1,79 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Buat acara GM PvP</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>body{margin:auto;max-width:520px;padding:16px;background:#1b1a18;color:#f5f3ee;font:15px system-ui,sans-serif;color-scheme:dark}
+label{display:block;margin:12px 0 4px}input,select,button{font:inherit;width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #4a4742;background:#34312d;color:inherit}
+button{margin-top:16px;background:#81b64c;border:0;font-weight:700}button:disabled{opacity:.5}.r{display:flex;gap:8px}#pv{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-top:8px}a{color:#81b64c}</style></head><body>
+<h2>Buat acara GM PvP</h2>
+<label for="t">Judul</label><input id="t" maxlength="90" placeholder="Kejuaraan Dunia ...">
+<label for="f">Banner: unggah gambar</label><input id="f" type="file" accept="image/*">
+<label for="u">atau tempel URL (https)</label><input id="u" type="url">
+<img id="pv" hidden alt="Pratinjau banner">
+<label for="w">Pemain putih</label><select id="w"></select>
+<label for="b">Pemain hitam</label><select id="b"></select>
+<label for="n">Mulai dalam (30 detik sampai 3 jam)</label><div class="r"><input id="n" type="number" value="5" min="1"><select id="s"><option value="1">detik</option><option value="60" selected>menit</option><option value="3600">jam</option></select></div>
+<button id="go" disabled>Buat acara</button><p id="msg" role="status"></p>
+<script src="/js/config.js"></script><script src="/js/engine.js"></script><script src="/js/bots.js"></script>
+<script>
+var el=function(i){return document.getElementById(i)},sb,say=function(t){el('msg').textContent=t};
+var list=BOTS.filter(function(b){return b.title});
+['w','b'].forEach(function(k,i){list.forEach(function(b){el(k).add(new Option(b.title+' '+b.era+' · '+b.name+' ('+b.elo+')',b.id))});el(k).selectedIndex=i});
+function preview(){var f=el('f').files[0];el('pv').src=f?URL.createObjectURL(f):el('u').value.trim();el('pv').hidden=!el('pv').getAttribute('src')}
+el('f').onchange=el('u').onchange=preview;
+fetch('/api/config').then(function(r){return r.json()}).then(async function(c){
+  sb=supabase.createClient(c.url,c.key);var u=(await sb.auth.getUser()).data.user;
+  var p=u&&(await sb.from('profiles').select('is_admin').eq('id',u.id).single()).data;
+  if(p&&p.is_admin)el('go').disabled=false;else el('msg').innerHTML='Masuk dulu sebagai admin di <a href="/admin">/admin</a>, lalu buka halaman ini lagi.';
+}).catch(function(){say('Gagal terhubung ke server.')});
+function image(src){return new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){no(new Error('Gambar banner gagal dimuat.'))};i.src=src})}
+async function engine(){
+  var base='https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/stockfish-19-lite-single';
+  var r=await fetch(base+'.js');if(!r.ok)throw new Error('Stockfish gagal diunduh.');
+  var pre='var __SFW='+JSON.stringify(base+'.wasm')+';(function(){try{WebAssembly.instantiateStreaming=function(r,i){return Promise.resolve(r).then(function(x){return x.arrayBuffer()}).then(function(b){return WebAssembly.instantiate(b,i)})}}catch(e){}var f=self.fetch;if(f)self.fetch=function(u,o){return f.call(self,__SFW,o)}})();\n';
+  var w=new Worker(URL.createObjectURL(new Blob([pre,await r.text()],{type:'text/javascript'})));
+  w.ask=function(cmd,re){return new Promise(function(ok,no){var t=setTimeout(function(){no(new Error('Mesin tidak menjawab.'))},60000);
+    w.onmessage=function(e){var m=re.exec(String(e.data));if(m){clearTimeout(t);ok(m[1])}};w.postMessage(cmd)})};
+  await w.ask('uci',/(uciok)/);await w.ask('isready',/(readyok)/);return w;
+}
+async function play(w,side){
+  var pos=fromFEN(START_FEN),keys=[posKey(pos)],moves=[],t=0,st;
+  while(!(st=gameStatus(pos,keys)).over&&moves.length<240){
+    var elo=side[moves.length%2].elo;
+    w.postMessage('setoption name UCI_LimitStrength value '+(elo<3190));
+    if(elo<3190)w.postMessage('setoption name UCI_Elo value '+Math.max(1320,elo));
+    w.postMessage('position startpos'+(moves.length?' moves '+moves.map(function(m){return m[0]}).join(' '):''));
+    var u=await w.ask('go movetime 300',/^bestmove (\S+)/);
+    var mv=st.moves.find(function(m){return sqn(m.from)+sqn(m.to)+(m.promo||'')===u});
+    if(!mv)throw new Error('Langkah mesin tidak sah: '+u);
+    pos=makeMove(pos,mv);keys.push(posKey(pos));t+=2000+Math.floor(Math.random()*4000);moves.push([u,t]);
+    say('Stockfish menghitung partai: langkah '+moves.length);
+  }
+  return {moves:moves,result:st.over?st.result:'d',reason:st.over?st.reason:'batas'};
+}
+el('go').onclick=async function(){
+  var w,btn=el('go');
+  try{
+    var title=el('t').value.trim(),f=el('f').files[0],url=el('u').value.trim(),wait=Math.round(el('n').value*el('s').value);
+    var side=['w','b'].map(function(k){var b=list.find(function(x){return x.id===el(k).value});return {id:b.id,name:b.name,title:b.title,elo:b.elo}});
+    if(title.length<3)throw new Error('Isi judul minimal 3 huruf.');
+    if(!f&&!/^https:\/\//.test(url))throw new Error('Unggah banner atau isi URL https.');
+    if(!(wait>=30&&wait<=10800))throw new Error('Waktu mulai harus 30 detik sampai 3 jam.');
+    if(side[0].id===side[1].id)throw new Error('Pilih dua pemain berbeda.');
+    btn.disabled=true;say('Memeriksa banner...');
+    var img=await image(f?URL.createObjectURL(f):url);
+    w=await engine();var game=await play(w,side);
+    if(f){
+      var c=document.createElement('canvas');c.width=1280;c.height=720;
+      var k=Math.max(1280/img.width,720/img.height);
+      c.getContext('2d').drawImage(img,(1280-img.width*k)/2,(720-img.height*k)/2,img.width*k,img.height*k);
+      var blob=await new Promise(function(ok){c.toBlob(ok,'image/jpeg',.82)}),path=crypto.randomUUID()+'.jpg';
+      var up=await sb.storage.from('gm-banners').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+      url=sb.storage.from('gm-banners').getPublicUrl(path).data.publicUrl;
+    }
+    var q=await sb.from('gm_events').insert({title:title,banner:url,white:side[0],black:side[1],wait_s:wait,moves:game.moves,result:game.result,reason:game.reason});
+    if(q.error)throw q.error;
+    say('Acara dibuat. Hitung mundur sudah berjalan.');
+  }catch(e){say(e.message||String(e))}
+  if(w)w.terminate();btn.disabled=false;
+};
+</script></body></html>
