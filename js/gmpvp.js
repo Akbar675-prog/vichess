@@ -1,11 +1,10 @@
 'use strict';
 (function () {
   var css = document.createElement('style');
-  css.textContent = '.gm{display:flex;gap:12px;align-items:center;position:relative;width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.gm img{width:46%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}.gm b{display:block;font-size:16px;line-height:1.3;margin-top:6px}.gmtag{display:inline-block;background:#57534c;color:#fff;font-weight:800;font-size:12px;border-radius:5px;padding:3px 8px}.gmtag.live{background:#e02828}.gmbar{display:flex;justify-content:space-between;margin:4px 0 12px}.gmbar button,.gmctl button{background:#3a3733;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit}#gmView{position:fixed;inset:0;z-index:40;background:#262421;color:#f5f3ee;overflow:auto;padding:12px}#gmView>*{max-width:460px;margin:0 auto 10px}.gmb{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size}.gmb div{display:flex;align-items:center;justify-content:center;font-size:9.5cqw;line-height:1;background:#ebecd0;min-width:0;overflow:hidden}.gmb .d{background:#739552}.gmb .hl{box-shadow:inset 0 0 0 100px rgba(255,235,60,.45)}.gmb .pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.gmb .pb{color:#111}.gmctl{display:flex;gap:6px;justify-content:center}';
+  css.textContent = '.gm{display:flex;gap:12px;align-items:center;position:relative;width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.gm img{width:46%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}.gm b{display:block;font-size:16px;line-height:1.3;margin-top:6px}.gmtag{display:inline-block;background:#57534c;color:#fff;font-weight:800;font-size:12px;border-radius:5px;padding:3px 8px}.gmtag.live{background:#e02828}.gmbar{display:flex;justify-content:space-between;margin:4px 0 12px}.gmbar button,.gmctl button{background:#3a3733;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit}#gmView{position:fixed;inset:0;z-index:40;background:#262421;color:#f5f3ee;overflow:auto;padding:12px}#gmView>*{max-width:460px;margin:0 auto 10px}.gmctl{display:flex;gap:6px;justify-content:center}';
   document.head.appendChild(css);
   var box = $('gmCard'), events = [], skew = 0, closed = '', view = null, ev = null, ply = 0, timer = null, speed = 1;
   var LABEL = { soon: 'SEGERA', live: 'LIVE', done: 'SELESAI' };
-  var GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   function get(id) {
     return fetch('/api/livegmpvp' + (id ? '?id=' + id : '')).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (j) { skew = Date.parse(j.now) - Date.now(); return j.events; });
@@ -61,13 +60,16 @@
       var m = legalMoves(pos).find(function (x) { return uciOf(x) === u; });
       if (m) { pos = makeMove(pos, m); hl = [m.from, m.to]; }
     });
+    // pakai papan & buah yang sama dengan layar game (tema ikut pengaturan)
+    var bd = evtActive ? ['ev', '', '', '', evtActive.board] : pick(BOARDS, S.board);
     var cells = pos.board.map(function (p, i) {
-      return '<div class="' + (((i & 7) + (i >> 3)) % 2 ? 'd ' : '') + (hl.indexOf(i) >= 0 ? 'hl ' : '') + (p ? (isW(p) ? 'pw' : 'pb') : '') + '">' + (p ? GLYPH[p.toLowerCase()] + '\uFE0E' : '') + '</div>';
+      return '<div class="sq ' + (((i & 7) + (i >> 3)) % 2 ? 'd' : 'l') + (S.hlLast && hl.indexOf(i) >= 0 ? ' lm' : '') + '">' + (p ? pcSvg(p) : '') + '</div>';
     }).join('');
     var done = ev.status === 'done', end = done && ply === ev.moves.length;
     var info = ev.status === 'soon' ? 'Mulai dalam ' + left(ev) : end ? (ev.result === 'd' ? 'Remis' : (ev.result === 'w' ? ev.white.name : ev.black.name) + ' menang') + ' · ' + (REASON[ev.reason] || 'Batas langkah') : 'Langkah ' + ply;
-    view.innerHTML = head(ev.title) + '<div>' + tag(ev) + '</div>' + name(ev.black) + '<div class="gmb">' + cells + '</div>' + name(ev.white) + '<div role="status">' + esc(info) + '</div>' +
+    view.innerHTML = head(ev.title) + '<div>' + tag(ev) + '</div>' + name(ev.black) + '<div class="board bd-' + bd[0] + ' pcs-' + S.pcs + '" style="' + (bd[2] ? '--sq-l:' + bd[2] + ';--sq-d:' + bd[3] : '') + '">' + cells + '</div>' + name(ev.white) + '<div role="status">' + esc(info) + '</div>' +
       (done ? '<div class="gmctl"><button data-a="first" aria-label="Awal">⏮</button><button data-a="prev" aria-label="Mundur">◀</button><button data-a="play">' + (timer ? 'Jeda' : 'Putar') + '</button><button data-a="next" aria-label="Maju">▶</button><button data-a="speed">' + speed + 'x</button></div>' : '');
+    applyBoardImg(view.querySelector('.board'), bd, false);
     var act = {
       back: close,
       first: function () { stop(); ply = 0; },
