@@ -13,7 +13,6 @@ function renderHome() {
 }
 function chip(p) { return p && p.title ? '<span class="ttlchip t-' + esc(p.title) + '">' + esc(p.title) + '</span>' : ''; }
 function soon() { toast('Segera hadir di versi berikutnya.'); }
-$('cardPuzzle').onclick = function () { show('puzzle'); };
 $('friendsAll').onclick = function () { toast('Fitur teman datang di versi berikutnya.'); };
 var pfFrom = 'home', pfView = null, pfNoLook = false;
 function pfPush(n) { try { history.pushState(null, '', '/profile?u=' + encodeURIComponent(n)); } catch (e) {} }

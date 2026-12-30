@@ -245,3 +245,8 @@ function crownIcons(n) {
   for (i = 0; i < n; i++) s += '<svg viewBox="0 0 60 50" fill="#f5c32c" stroke="#f5c32c" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><use href="#crown"/></svg>';
   return s;
 }
+
+// Title untuk acara GM PvP
+[['mikhail_tal','GM','Lama'],['fischer','GM','Lama'],['garry_kasparov','GM','Lama'],['anatoly_kasparov','GM','Lama'],
+ ['magnus','GM','Baru'],['hikaru','GM','Baru'],['fabiano_caruana','GM','Baru'],['gotham_chess','IM','Baru'],['volen','CM','Baru']
+].forEach(function (x) { BOTS.forEach(function (b) { if (b.id === x[0]) { b.title = x[1]; b.era = x[2]; } }); });
