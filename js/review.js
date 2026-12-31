@@ -393,17 +393,14 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     reviewFace(coach);
     if (VOICED.indexOf(coach.id) >= 0) text = facts ? coachText(facts) : "Ready? Tap Selanjutnya and we'll go through it move by move.";
     /* klip siap pakai: urutannya mengikuti langkah, jadi mundur-maju tetap sama */
-    var clip = null, ready = false;
+    /* yang tampil hanya kalimat yang memang ada rekamannya */
+    var clip = null;
     if (facts && voiceClip(coach.id, facts.cat, 0)) {
-      ready = true;
-      /* tombol Jelaskan/Terbaik dan langkah lawan: teks saja */
-      if (facts.player === 'me' && facts.mode !== 'why' && facts.mode !== 'best') {
-        var side = g.review.steps[rpIdx - 1].side;
-        var n = g.review.steps.slice(0, rpIdx - 1).filter(function (s) { return s.side === side && s.cat === facts.cat; }).length;
-        clip = voiceClip(coach.id, facts.cat, n);
-        text = clip.text + ' ' + coachText(facts, true);
-      }
-    }
+      var side = g.review.steps[rpIdx - 1].side;
+      var n = g.review.steps.slice(0, rpIdx - 1).filter(function (s) { return s.side === side && s.cat === facts.cat; }).length;
+      clip = facts.player === 'me' ? voiceClip(coach.id, facts.cat, n) : oppClip(coach.id, facts.cat, n);
+    } else if (!facts) clip = voiceClip(coach.id, 'greet', 0);
+    if (clip) text = clip.text;
     $('crSay').innerHTML = '<div class="cr-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
       '<span>' + esc(title) + '</span><em>' + evt + '</em></div><p id="crText">' + esc(text) + '</p>';
     var bar = $('crEval').style;
@@ -423,7 +420,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
     hush();
     stopCoachGreeting();
-    if (ready) { if (clip && !isMuted) { playVoice(clip.src); talk(clip.text); } }
+    if (clip) { if (!isMuted && mode === '') { playVoice(clip.src); talk(clip.text); } }
     else if (facts && !isMuted && VOICED.indexOf(coach.id) >= 0) speak(g, coach, text, key, facts);
   };
 
