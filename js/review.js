@@ -112,16 +112,6 @@ var renderRevPlay;
 (function () {
   var NAMA = PID, mode = '', seen = '';
 
-  var IC = {
-    best: 'M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.1 5.5 22l1.7-7.4-5.7-5 7.5-.7z',
-    excellent: 'M2 10h4v11H2zM8 21V10l5-8c1.5 0 2.5 1.2 2.2 2.7L14.5 9H20a2 2 0 0 1 2 2.3l-1.5 8a2 2 0 0 1-2 1.7z',
-    good: 'M9.5 17.5L4 12l2.2-2.2 3.3 3.3 8.3-8.3L20 7z',
-    book: 'M3 5c3-1.5 6-1 8 .5V20c-2-1.5-5-2-8-.5zM21 5c-3-1.5-6-1-8 .5V20c2-1.5 5-2 8-.5z'
-  };
-  CAT_INFO.forEach(function (c) {
-    if (IC[c[0]]) c[3] = '<svg class="ci-ic" viewBox="0 0 24 24"><path d="' + IC[c[0]] + '"/></svg>';
-  });
-
   var sec = $('s-revplay');
   [].slice.call(sec.children).forEach(function (c) { if (c.tagName !== 'HEADER') sec.removeChild(c); });
   sec.querySelector('.ttl b').textContent = 'Ulasan Permainan';
@@ -342,7 +332,8 @@ var renderRevPlay;
     var ps = revPositions(g), max = ps.length - 1;
     rpIdx = Math.max(0, Math.min(max, rpIdx));
     var id = g.id + ':' + rpIdx;
-    if (seen.indexOf(id + ':') !== 0) mode = '';
+    var fresh = seen.indexOf(id + ':') !== 0;
+    if (fresh) mode = '';
     var key = seen = id + ':' + mode;
 
     var flip = g.you === 'b', st = rpIdx ? g.review.steps[rpIdx - 1] : null, next = g.review.steps[rpIdx];
@@ -356,6 +347,7 @@ var renderRevPlay;
       var mate = st.san.indexOf('#') >= 0, th = mate ? [] : threats(view, m.to, st.side);
       ci = CAT_INFO.filter(function (c) { return c[0] === st.cat; })[0];
       shown = m;
+      if (fresh && (st.cat === 'blunder' || st.cat === 'brilliant')) playSfx(st.cat);
       title = st.san + ': ' + ci[1];
       text = who + ' memainkan ' + NAMA[m.piece.toLowerCase()] + ' ke ' + sqn(m.to) + '.' +
         (m.cap ? ' Memakan ' + NAMA[m.cap.toLowerCase()] + '.' : '') +
