@@ -152,12 +152,12 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     good: 'A good move.', book: 'This is a book move.', inaccuracy: 'That is an inaccuracy.', mistake: 'That is a mistake.',
     miss: 'A chance was missed.', blunder: 'That is a blunder.'
   };
-  function coachText(f) {
+  function coachText(f, noCat) {
     if (f.mode === 'best') return 'The best choice here was ' + f.best + ', shown by the green arrow.';
     var bad = ['inaccuracy', 'mistake', 'miss', 'blunder'].indexOf(f.cat) >= 0;
     var t = (f.player === 'me' ? 'You' : 'Your opponent') + ' played ' + f.san + '. ';
     if (f.mate) return t + 'Checkmate!';
-    t += EN_CAT[f.cat] || '';
+    if (!noCat) t += EN_CAT[f.cat] || '';
     if (f.cap) t += ' It captures the ' + EN_PIECE[f.cap] + '.';
     if (f.check) t += ' Check!';
     if (f.threat) t += ' It threatens the ' + EN_PIECE[f.threat.piece] + ' on ' + f.threat.square + '.';
@@ -392,6 +392,18 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     $('crAv').src = coachImgUrl(coach);
     reviewFace(coach);
     if (VOICED.indexOf(coach.id) >= 0) text = facts ? coachText(facts) : "Ready? Tap Selanjutnya and we'll go through it move by move.";
+    /* klip siap pakai: urutannya mengikuti langkah, jadi mundur-maju tetap sama */
+    var clip = null, ready = false;
+    if (facts && voiceClip(coach.id, facts.cat, 0)) {
+      ready = true;
+      /* tombol Jelaskan/Terbaik dan langkah lawan: teks saja */
+      if (facts.player === 'me' && facts.mode !== 'why' && facts.mode !== 'best') {
+        var side = g.review.steps[rpIdx - 1].side;
+        var n = g.review.steps.slice(0, rpIdx - 1).filter(function (s) { return s.side === side && s.cat === facts.cat; }).length;
+        clip = voiceClip(coach.id, facts.cat, n);
+        text = clip.text + ' ' + coachText(facts, true);
+      }
+    }
     $('crSay').innerHTML = '<div class="cr-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
       '<span>' + esc(title) + '</span><em>' + evt + '</em></div><p id="crText">' + esc(text) + '</p>';
     var bar = $('crEval').style;
@@ -411,7 +423,8 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
     hush();
     stopCoachGreeting();
-    if (facts && !isMuted && VOICED.indexOf(coach.id) >= 0) speak(g, coach, text, key, facts);
+    if (ready) { if (clip && !isMuted) { playVoice(clip.src); talk(clip.text); } }
+    else if (facts && !isMuted && VOICED.indexOf(coach.id) >= 0) speak(g, coach, text, key, facts);
   };
 
   function go(i) { rpIdx = i; renderRevPlay(); }
