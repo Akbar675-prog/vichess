@@ -91,7 +91,8 @@ function showResult(res, reason, ec, cr, gv) {
   var line = draw ? 'draw' : won ? 'win' : 'lose';
   var english = { win: "You won! Great job. Let's review the game together.", lose: "No worries, this is a chance to learn. Let's review it together.", draw: "It's a draw! Let's see which moves could be better." };
   var indo = { win: 'Anda menang! Kerja bagus. Mari kita ulas permainannya bersama.', lose: 'Tidak apa-apa, ini kesempatan belajar! Ayo kita ulas bersama.', draw: 'Permainan berakhir imbang! Mari kita lihat langkah mana yang bisa ditingkatkan.' };
-  $('resCoachMsg').textContent = (VOICED.indexOf(c.id) >= 0 ? english : indo)[line];
+  endClip = nextClip(c.id, line);
+  $('resCoachMsg').textContent = endClip ? endClip.text : (VOICED.indexOf(c.id) >= 0 ? english : indo)[line];
   var rv = $('resReview'), st = $('resSt');
   rv.hidden = !(gv && gv.moves && gv.moves.length);
   if (gv && gv.review) {
@@ -106,7 +107,9 @@ function showResult(res, reason, ec, cr, gv) {
     if (gv && gv.moves && gv.moves.length && G.mode !== 'friend' && endShownId !== gv.id) openEndDlg(gv, res, reason, c);
   }
   /* kalau dialog akhir terbuka, pelatih bersuara bicara lewat endTalk */
-  if ($('endDlg').hidden || VOICED.indexOf(c.id) < 0) speakLine(c, line);
+  if ($('endDlg').hidden || VOICED.indexOf(c.id) < 0) {
+    if (endClip) playVoice(endClip.src); else speakLine(c, line);
+  }
 }
 /* komentar AI di dialog akhir, dengan mulut bergerak */
 function endTalk(g, res, reason, coach) {
@@ -152,6 +155,7 @@ function endTalk(g, res, reason, coach) {
   }
 
   var result = res === 'd' ? 'draw' : res === g.you ? 'win' : 'lose';
+  if (endClip) { reply = { text: endClip.text, audioUrl: endClip.src }; start(); return; }
   fetch('/api/coach/review', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -164,7 +168,7 @@ function endTalk(g, res, reason, coach) {
     .then(function (d) { reply = d; start(); })
     .catch(function (e) { console.warn('komentar akhir', e); reply = { text: plain }; start(); });
 }
-var endShownId = null, endG = null;
+var endShownId = null, endG = null, endClip = null;
 var EN = ["You won! Great job. Let's review the game together.", "No worries, this is a chance to learn. Let's review it together.", "It's a draw! Let's see which moves could be better."];
 var COACH_END = {
   david: ['Hebat! Kamu bermain bagus. Yuk kita ulas bareng langkahnya.', 'Tenang, kalah itu bagian dari belajar. Ayo kita cari tahu sama-sama.', 'Imbang! Mari lihat langkah mana yang bisa lebih baik.', 'Ada taktik bagus di partai ini! Kamu makin jago, ayo ulas!'],
