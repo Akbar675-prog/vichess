@@ -127,6 +127,41 @@
     (SF.state === 'ready' && SF.w ? Promise.resolve() : sfLoad()).then(function () { return sfEval(list, 400); })
       .then(function (r) { busy = false; evals[key] = r; refresh(); }, function () { busy = false; failedAt = Date.now(); });
   }
+  // PGN lengkap dengan notasi aljabar (SAN)
+  function livePgn() {
+    var pos = fromFEN(START_FEN), body = [];
+    ev.moves.forEach(function (u, i) {
+      var legal = legalMoves(pos), m = legal.find(function (x) { return uciOf(x) === u; });
+      if (!m) return;
+      body.push((i % 2 ? '' : (i / 2 + 1) + '. ') + toSAN(pos, m, legal));
+      pos = makeMove(pos, m);
+    });
+    var res = ev.result === 'w' ? '1-0' : ev.result === 'b' ? '0-1' : ev.result === 'd' ? '1/2-1/2' : '*';
+    var d = new Date(ev.start_at), two = function (x) { return ('0' + x).slice(-2); };
+    var tags = [['Event', ev.title], ['Site', 'ViChess'], ['Date', d.getFullYear() + '.' + two(d.getMonth() + 1) + '.' + two(d.getDate())], ['Round', '-'],
+      ['White', ev.white.name], ['Black', ev.black.name], ['Result', res],
+      ['WhiteTitle', ev.white.title], ['BlackTitle', ev.black.title], ['WhiteElo', ev.white.elo], ['BlackElo', ev.black.elo]];
+    var head = tags.filter(function (t) { return t[1]; }).map(function (t) {
+      return '[' + t[0] + ' "' + String(t[1]).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"]';
+    }).join('\n');
+    // baris langkah maksimal 80 karakter, sesuai standar PGN
+    var text = body.concat(res).join(' ').replace(/(.{1,79})(\s+|$)/g, '$1\n').trim();
+    return head + '\n\n' + text + '\n';
+  }
+  function copyPgn() {
+    var txt = livePgn(), ok = function () { toast('PGN disalin.'); };
+    // cadangan untuk browser dalam aplikasi yang memblokir clipboard API
+    function fallback() {
+      var t = document.createElement('textarea'), done = false;
+      t.value = txt; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(t); t.select();
+      try { done = document.execCommand('copy'); } catch (e) {}
+      t.remove();
+      if (done) ok(); else toast('Gagal menyalin.');
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, fallback);
+    else fallback();
+  }
   function draw() {
     var pos = fromFEN(START_FEN), hl = [], got = { w: [], b: [] }, snd = null, line = { pos: [pos], moves: [], uci: [] };
     ev.moves.slice(0, ply).forEach(function (u) {
@@ -146,7 +181,7 @@
     var done = ev.status === 'done', end = done && ply === ev.moves.length;
     var info = ev.status === 'soon' ? 'Mulai dalam ' + left(ev) : end ? (ev.result === 'd' ? 'Remis' : (ev.result === 'w' ? ev.white.name : ev.black.name) + ' menang') + ' · ' + (REASON[ev.reason] || 'Batas langkah') : 'Langkah ' + ply;
     view.innerHTML = head(ev.title) + '<div>' + tag(ev) + '</div>' + name(ev.black) + caps('b', got, pos.board) + '<div class="gmrow">' + barHtml() + '<div class="board bd-' + bd[0] + ' pcs-' + S.pcs + '" style="' + (bd[2] ? '--sq-l:' + bd[2] + ';--sq-d:' + bd[3] : '') + '">' + cells + '</div></div>' + name(ev.white) + caps('w', got, pos.board) + '<div role="status">' + esc(info) + '</div>' +
-      (done ? '<div class="gmctl"><button data-a="first" aria-label="Awal">⏮</button><button data-a="prev" aria-label="Mundur">◀</button><button data-a="play">' + (timer ? 'Jeda' : 'Putar') + '</button><button data-a="next" aria-label="Maju">▶</button><button data-a="speed">' + speed + 'x</button></div>' : '');
+      (done ? '<div class="gmctl"><button data-a="first" aria-label="Awal">⏮</button><button data-a="prev" aria-label="Mundur">◀</button><button data-a="play">' + (timer ? 'Jeda' : 'Putar') + '</button><button data-a="next" aria-label="Maju">▶</button><button data-a="speed">' + speed + 'x</button></div><div class="gmctl"><button data-a="pgn">Salin PGN</button></div>' : '');
     applyBoardImg(view.querySelector('.board'), bd, false);
     updateMuteIcons();
     // bunyi cuma kalau ada langkah maju (bukan saat baru dibuka atau mundur)
@@ -159,6 +194,7 @@
     if (ev.moves && ev.status !== 'soon') refresh();
     var act = {
       back: close,
+      pgn: copyPgn,
       first: function () { stop(); ply = 0; },
       prev: function () { stop(); ply = Math.max(0, ply - 1); },
       next: function () { stop(); ply = Math.min(ev.moves.length, ply + 1); },
