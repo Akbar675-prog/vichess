@@ -257,6 +257,8 @@ function playVoice(src) {
 }
   function speakLine(coach, line) {
   if (isMuted || VOICED.indexOf(coach.id) < 0) return;
+  var clip = nextClip(coach.id, line);
+  if (clip) { playVoice(clip.src); return; }
   var seq = voiceSeq, k = coach.id + ':' + line;
   lineCache[k] = lineCache[k] || apiCoach({ coach: coach.name, line: line });
   lineCache[k].then(function (d) {
@@ -365,6 +367,8 @@ function openCoachScreen(from) {
 }
 function renderCoachScreen() {
   var cur = coachById(coachSelId);
+  var hi = nextClip(cur.id, 'greet');
+  if (hi) cur = Object.assign({}, cur, { say: hi.text, vo: hi.src });
   $('chMsg').textContent = cur.say || (cur.name + ' (sapaan segera hadir)');
   $('chMsg').hidden = !cur.say;
   playCoachRive(cur, $('chAv'));
