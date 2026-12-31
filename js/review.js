@@ -413,8 +413,14 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
 
     var list = $('rpMoves');
     list.innerHTML = g.moves.map(function (mv, i) {
+      /* tiap langkah langsung diberi ikon dan warna penilaiannya */
+      var step = g.review.steps[i], on = i === rpIdx - 1;
+      var c = step && CAT_INFO.filter(function (x) { return x[0] === step.cat; })[0];
       return (i % 2 ? '' : '<span class="mn">' + (i / 2 + 1) + '.</span>') +
-        '<button class="mv' + (i === rpIdx - 1 ? ' cur' : '') + '" data-i="' + (i + 1) + '">' + esc(mv.san) + '</button>';
+        '<button class="mv' + (on ? ' cur' : '') + '" data-i="' + (i + 1) + '" title="' + (c ? c[1] : '') + '"' +
+        (c && !on ? ' style="color:' + c[2] + '"' : '') + '>' +
+        (c ? '<i style="display:inline-block;width:20px;height:20px;margin-right:5px;vertical-align:-4px;pointer-events:none">' + c[3] + '</i>' : '') +
+        esc(mv.san) + '</button>';
     }).join('');
     var cur = list.querySelector('.cur');
     if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
