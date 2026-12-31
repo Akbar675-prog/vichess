@@ -11,7 +11,7 @@ function pvpSearch() {
     if (!pvpBusy) return;
     VC.pvpFind().then(function (d) {
       if (!pvpBusy) return;
-      if (d.status === 'matched') { pvpStop(); closeSheet(); pvpEnter(d.match_id); return; }
+      if (d && d.status === 'matched') /* null = belum ada lawan, coba lagi */ { pvpStop(); closeSheet(); pvpEnter(d.match_id); return; }
       pvpT = setTimeout(poll, 2000);
     }).catch(function (e) { pvpStop(); closeSheet(); toast(VC.errText(e)); });
   }
