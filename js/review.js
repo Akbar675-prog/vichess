@@ -109,6 +109,7 @@ function revPositions(g) {
 var PID = { p:'pion', n:'kuda', b:'gajah', r:'benteng', q:'menteri', k:'raja' };
 $('rpBack').onclick = function () { stopCoachGreeting(); show('review'); };
 var renderRevPlay;
+var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z' };
 (function () {
   var NAMA = PID, mode = '', seen = '';
 
