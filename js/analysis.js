@@ -12,7 +12,34 @@ var CAT_INFO = [
   ['blunder', 'Blunder', '#d1544a', '??']
 ];
 
+// ikon & suara kategori dari server aset (dipakai ulasan, hasil, dan LIVE)
+CAT_INFO.forEach(function (c) {
+  var file = c[0] === 'great' ? 'great_find' : c[0];
+  c[3] = '<img src="' + CONFIG.baseUrl + '/sounds/matches_review/icon/color_move_' + file + '.svg" alt="' + c[3] + '" style="width:100%;height:100%;display:block">';
+});
+['blunder', 'tricky'].forEach(function (k) { SFX[k] = new Audio(CONFIG.baseUrl + '/sounds/matches_review/' + k + '.mp3'); });
+
 function winProb(cp) { return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); }
+
+// nilai satu langkah: i = urutan langkah (mulai 0), before/after = hasil engine sebelum & sesudah
+function judgeMove(m, after, i, before, evAfter, prevLoss) {
+  function clip(v) { return Math.max(-1500, Math.min(1500, v)); }
+  var isBest = uciOf(m) === before.best;
+  var best = before.cp, played = isBest ? best : -evAfter.cp;
+  var loss = Math.max(0, winProb(clip(best)) - winProb(clip(played)));
+  var no = Math.floor(i / 2) + 1, t = m.piece.toLowerCase(), enemy = after.turn;
+  var sac = t !== 'p' && t !== 'k' && !m.cap && isAtt(after.board, m.to, enemy);
+  var cat;
+  if (no <= 5 && loss <= 3) cat = 'book';
+  else if (isBest || loss <= 0.5) cat = (sac && played >= 0 && best < 700) ? 'brilliant' : (prevLoss > 15 ? 'great' : 'best');
+  else if (loss <= 2) cat = 'excellent';
+  else if (loss <= 5) cat = 'good';
+  else if (loss <= 10) cat = 'inaccuracy';
+  else if (best >= 200 && played < 50) cat = 'miss';
+  else if (loss <= 20) cat = 'mistake';
+  else cat = 'blunder';
+  return { cat: cat, loss: loss, best: best, played: played, sac: sac };
+}
 
 function sfEval(moves, ms) {
   function run() {
@@ -114,21 +141,10 @@ function runAnalysis(g, onDone, quiet) {
 
     mvs.forEach(function (m, i) {
       var p = list[i], side = p.turn, legal = legalMoves(p);
-      var isBest = uciOf(m) === ev[i].best;
-      var best = ev[i].cp, played = isBest ? best : -ev[i + 1].cp;
-      var loss = Math.max(0, winProb(clip(best)) - winProb(clip(played)));
+      var j = judgeMove(m, list[i + 1], i, ev[i], ev[i + 1], prevLoss);
+      var loss = j.loss, best = j.best, played = j.played, cat = j.cat;
       var a = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
-      var no = Math.floor(i / 2) + 1, t = m.piece.toLowerCase();
-      var sac = t !== 'p' && t !== 'k' && !m.cap && isAtt(list[i + 1].board, m.to, side === 'w' ? 'b' : 'w');
-      var cat;
-      if (no <= 5 && loss <= 3) cat = 'book';
-      else if (isBest || loss <= 0.5) cat = (sac && played >= 0 && best < 700) ? 'brilliant' : (prevLoss > 15 ? 'great' : 'best');
-      else if (loss <= 2) cat = 'excellent';
-      else if (loss <= 5) cat = 'good';
-      else if (loss <= 10) cat = 'inaccuracy';
-      else if (best >= 200 && played < 50) cat = 'miss';
-      else if (loss <= 20) cat = 'mistake';
-      else cat = 'blunder';
+      var no = Math.floor(i / 2) + 1;
       prevLoss = loss;
 
       counts[side][cat]++;
