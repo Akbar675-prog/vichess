@@ -1,0 +1,308 @@
+[
+ {
+  "coach": "magnus",
+  "category": "greet",
+  "text": "Alright, let's play. Try to make it interesting.",
+  "path": "sounds/coaches/Magnus/76ed0dc4ca1b.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "greet",
+  "text": "Good to see you. Show me what you've got.",
+  "path": "sounds/coaches/Magnus/df7ccf4d10b4.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "greet",
+  "text": "Take your time. I'm in no hurry at all.",
+  "path": "sounds/coaches/Magnus/acf3c560eea3.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "brilliant",
+  "text": "Ohh, is that a brilliant move?! This is awesome!",
+  "path": "sounds/coaches/Magnus/3748a88841c2.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "brilliant",
+  "text": "Wow. Okay, I did not expect you to find that.",
+  "path": "sounds/coaches/Magnus/3202de8f8cfa.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "brilliant",
+  "text": "Now that is beautiful. I'd be proud of that one.",
+  "path": "sounds/coaches/Magnus/ecff23d2d4e8.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "great",
+  "text": "Very nice. That's exactly what the position needed.",
+  "path": "sounds/coaches/Magnus/9b65e126e347.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "great",
+  "text": "Ooh, strong move. You're seeing things clearly.",
+  "path": "sounds/coaches/Magnus/b281c4d958bc.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "great",
+  "text": "Good find. That changes everything.",
+  "path": "sounds/coaches/Magnus/c22385e3c6b5.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "best",
+  "text": "Yes. That's the best one.",
+  "path": "sounds/coaches/Magnus/3638d805f1b8.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "best",
+  "text": "Precise. I have nothing to add.",
+  "path": "sounds/coaches/Magnus/fddee1b8a354.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "best",
+  "text": "Exactly right. Keep that up.",
+  "path": "sounds/coaches/Magnus/df201af0f560.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "excellent",
+  "text": "Excellent. Very clean.",
+  "path": "sounds/coaches/Magnus/ffd2ca71a541.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "excellent",
+  "text": "Nice and accurate. I like it.",
+  "path": "sounds/coaches/Magnus/09517f40682d.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "excellent",
+  "text": "That's a high quality move.",
+  "path": "sounds/coaches/Magnus/6f64e46ea42a.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "good",
+  "text": "Solid. Nothing wrong with that.",
+  "path": "sounds/coaches/Magnus/9d956a81cfca.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "good",
+  "text": "A sensible move. The game goes on.",
+  "path": "sounds/coaches/Magnus/e46bfe1a66fe.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "good",
+  "text": "Good enough, though there might be a bit more.",
+  "path": "sounds/coaches/Magnus/94f01d4540ad.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "book",
+  "text": "Ah, theory. You've done your homework.",
+  "path": "sounds/coaches/Magnus/470074bd5de6.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "book",
+  "text": "A well known move. Perfectly respectable.",
+  "path": "sounds/coaches/Magnus/b0195a54543a.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "book",
+  "text": "Straight from the book. So far, so good.",
+  "path": "sounds/coaches/Magnus/9b8eaba27b2b.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "inaccuracy",
+  "text": "Hmm. Not quite the most precise.",
+  "path": "sounds/coaches/Magnus/9f19236a1758.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "inaccuracy",
+  "text": "That's a little soft. You can do better.",
+  "path": "sounds/coaches/Magnus/2f27bfecc6e0.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "inaccuracy",
+  "text": "Small slip. Keep an eye on the details.",
+  "path": "sounds/coaches/Magnus/c9fc3973c223.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "mistake",
+  "text": "Hmm, I don't like that one.",
+  "path": "sounds/coaches/Magnus/66a40c16cc8a.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "mistake",
+  "text": "That gives away too much. Think again next time.",
+  "path": "sounds/coaches/Magnus/376fdeeffbf2.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "mistake",
+  "text": "A mistake. But the game is not over.",
+  "path": "sounds/coaches/Magnus/d832e53eaae6.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "miss",
+  "text": "Oh, there was a chance there, and it slipped by.",
+  "path": "sounds/coaches/Magnus/4955999ba212.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "miss",
+  "text": "You had something much stronger. Look again.",
+  "path": "sounds/coaches/Magnus/8c70d6ee9e63.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "miss",
+  "text": "Missed opportunity. Always check the forcing moves.",
+  "path": "sounds/coaches/Magnus/e3f613e0ee6a.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "blunder",
+  "text": "Oh no. That's a serious blunder.",
+  "path": "sounds/coaches/Magnus/2983a0009c4d.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "blunder",
+  "text": "Wait, really? That one is going to hurt.",
+  "path": "sounds/coaches/Magnus/c5817429997b.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "blunder",
+  "text": "Ouch. Breathe, then check for threats.",
+  "path": "sounds/coaches/Magnus/f4a5b444b302.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "tricky",
+  "text": "Ohh, is that a tricky move?! This is awesome!",
+  "path": "sounds/coaches/Magnus/2d0fa98f5022.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "tricky",
+  "text": "Sneaky. Very sneaky. I love it.",
+  "path": "sounds/coaches/Magnus/77610f50fc15.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "tricky",
+  "text": "Is it a trap or a mistake? Let's find out.",
+  "path": "sounds/coaches/Magnus/aef68510c90e.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "win",
+  "text": "Well played. You earned that one.",
+  "path": "sounds/coaches/Magnus/f53456a18c09.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "win",
+  "text": "Impressive. You beat me fair and square.",
+  "path": "sounds/coaches/Magnus/015a236d6288.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "win",
+  "text": "Nicely done. Enjoy it, then let's review.",
+  "path": "sounds/coaches/Magnus/28d750f68362.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "lose",
+  "text": "Good fight. Let's see where it turned.",
+  "path": "sounds/coaches/Magnus/d769ca50d20f.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "lose",
+  "text": "Not this time. You'll learn something from it.",
+  "path": "sounds/coaches/Magnus/6a3d4c5c0431.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "lose",
+  "text": "It happens. Review it and come back stronger.",
+  "path": "sounds/coaches/Magnus/3c6a5c603688.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "draw",
+  "text": "A draw. A fair result, I'd say.",
+  "path": "sounds/coaches/Magnus/a94223596ef8.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "draw",
+  "text": "Half a point each. Could have been more.",
+  "path": "sounds/coaches/Magnus/2539c10c5a4d.mp3"
+ },
+ {
+  "coach": "magnus",
+  "category": "draw",
+  "text": "Nobody breaks through. Let's look back.",
+  "path": "sounds/coaches/Magnus/ee2de38fd681.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "greet",
+  "text": "Hey, hey! Let's get right into it!",
+  "path": "sounds/coaches/Hikaru/7ce4312f3303.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "greet",
+  "text": "Alright, game time! Let's see what happens!",
+  "path": "sounds/coaches/Hikaru/5c95cdf763d4.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "greet",
+  "text": "Okay, we're live. Make your move!",
+  "path": "sounds/coaches/Hikaru/7bbcfa1ddbae.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "brilliant",
+  "text": "Wait, wait, wait! That is absolutely insane!",
+  "path": "sounds/coaches/Hikaru/698af436eadc.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "brilliant",
+  "text": "Oh my goodness, what a move! Brilliant!",
+  "path": "sounds/coaches/Hikaru/6345f983218b.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "brilliant",
+  "text": "No way you just found that! Unbelievable!",
+  "path": "sounds/coaches/Hikaru/e4600d260c25.mp3"
+ }
+]
