@@ -1,7 +1,7 @@
 'use strict';
 (function () {
   var css = document.createElement('style');
-  css.textContent = '.gm{display:flex;gap:12px;align-items:center;position:relative;width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.gm img{width:46%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}.gm b{display:block;font-size:16px;line-height:1.3;margin-top:6px}.gmtag{display:inline-block;background:#57534c;color:#fff;font-weight:800;font-size:12px;border-radius:5px;padding:3px 8px}.gmtag.live{background:#e02828}.gmbar{display:flex;justify-content:space-between;margin:4px 0 12px}.gmbar button,.gmctl button{background:#3a3733;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit}#gmView{position:fixed;inset:0;z-index:40;background:#262421;color:#f5f3ee;overflow:auto;padding:12px}#gmView>*{max-width:460px;margin:0 auto 10px}.gmctl{display:flex;gap:6px;justify-content:center}.gmcap{display:flex;align-items:center;gap:6px;min-height:22px}.gmcap span{display:flex}.gmcap .pc{width:20px;height:20px}.gmcap .pc+.pc{margin-left:-12px}.gmcap .pc.b{filter:drop-shadow(0 0 1px #ddd)}.gmcap b{font-size:14px;color:#bbb}.gmbar svg{width:20px;height:20px;fill:currentColor;display:block}.gmrow{display:flex;gap:6px}.gmrow .board{flex:1 1 0;min-width:0;align-self:flex-start}.gmeval{flex:0 0 22px;position:relative;background:#403d39;border-radius:4px;overflow:hidden}.gmeval i{position:absolute;left:0;right:0;bottom:0;background:#f2f1ed;transition:height .3s}.gmeval b{position:absolute;left:0;right:0;text-align:center;font-size:9px;bottom:3px;color:#222}.gmeval b.hitam{bottom:auto;top:3px;color:#fff}';
+  css.textContent = '.gm{display:flex;gap:12px;align-items:center;position:relative;width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.gm img{width:46%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}.gm b{display:block;font-size:16px;line-height:1.3;margin-top:6px}.gmtag{display:inline-block;background:#57534c;color:#fff;font-weight:800;font-size:12px;border-radius:5px;padding:3px 8px}.gmtag.live{background:#e02828}.gmbar{display:flex;justify-content:space-between;margin:4px 0 12px}.gmbar button,.gmctl button{background:#3a3733;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit}#gmView{position:fixed;inset:0;z-index:40;background:#262421;color:#f5f3ee;overflow:auto;padding:12px}#gmView>*{max-width:460px;margin:0 auto 10px}.gmctl{display:flex;gap:6px;justify-content:center}.gmcap{display:flex;align-items:center;gap:6px;min-height:22px}.gmcap span{display:flex}.gmcap .pc{width:20px;height:20px}.gmcap .pc+.pc{margin-left:-12px}.gmcap .pc.b{filter:drop-shadow(0 0 1px #ddd)}.gmcap b{font-size:14px;color:#bbb}.gmbar svg{width:20px;height:20px;fill:currentColor;display:block}.gmrow{display:flex;gap:6px}.gmrow .board{flex:1 1 0;min-width:0;align-self:flex-start}.gmeval{flex:0 0 22px;position:relative;background:#403d39;border-radius:4px;overflow:hidden}.gmeval i{position:absolute;left:0;right:0;bottom:0;background:#f2f1ed;transition:height .3s}.gmeval b{position:absolute;left:0;right:0;text-align:center;font-size:9px;bottom:3px;color:#222}.gmeval b.hitam{bottom:auto;top:3px;color:#fff}.gmrow .sq.mc::before{content:"";position:absolute;inset:0;background:var(--mc);opacity:.6}.gmrow .sq.hasb{overflow:visible;z-index:4}.gmrow .bdg{background:none;box-shadow:none}.gmrow .bdg img{width:100%;height:100%;display:block}';
   document.head.appendChild(css);
   var box = $('gmCard'), events = [], skew = 0, closed = '', view = null, ev = null, ply = 0, timer = null, speed = 1, heard = null;
   var LABEL = { soon: 'SEGERA', live: 'LIVE', done: 'SELESAI' };
@@ -65,54 +65,70 @@
     if (side === 'b') d = -d;
     return '<div class="gmcap">' + html + (d > 0 ? '<b>+' + d + '</b>' : '') + '</div>';
   }
-  // evalbar: dihitung Stockfish di HP penonton, satu posisi sekali jalan
-  var evals = {}, want = null, busy = false, lastEval = { pct: 50, txt: '' };
+  // evalbar + penilaian langkah: dihitung Stockfish di HP penonton
+  var evals = {}, cur = null, cue = null, busy = false, failedAt = 0, lastEval = { pct: 50, txt: '' };
+  var ICON = CONFIG.baseUrl + '/sounds/matches_review/icon/color_move_';
+  ['blunder', 'tricky'].forEach(function (k) { SFX[k] = new Audio(CONFIG.baseUrl + '/sounds/matches_review/' + k + '.mp3'); });
   function barHtml() { return '<div class="gmeval" aria-label="Evaluasi"><i style="height:' + lastEval.pct + '%"></i><b class="' + (lastEval.pct < 50 ? 'hitam' : '') + '">' + lastEval.txt + '</b></div>'; }
-  function paint(v) {
+  function paintBar(pos, e) {
+    var w = pos.turn === 'w' ? e.cp : -e.cp, mate = Math.abs(w) > 29000, n = 30000 - Math.abs(w);
+    var v = mate ? { pct: w > 0 ? 100 : 0, txt: n ? 'M' + n : (w > 0 ? '1-0' : '0-1') }
+      : { pct: Math.round(100 / (1 + Math.exp(-w / 250))), txt: (Math.abs(w) / 100).toFixed(1) };
+    if (!legalMoves(pos).length && !mate) v = { pct: 50, txt: '½' };
+    // mat di posisi akhir: yang sedang giliran yang kalah
+    if (!legalMoves(pos).length && inCheck(pos)) v = pos.turn === 'w' ? { pct: 0, txt: '0-1' } : { pct: 100, txt: '1-0' };
     lastEval = v;
-    var el = view && view.querySelector('.gmeval');
-    if (!el) return;
+    var el = view.querySelector('.gmeval');
     el.firstChild.style.height = v.pct + '%'; el.lastChild.textContent = v.txt; el.lastChild.className = v.pct < 50 ? 'hitam' : '';
   }
-  function analyse(w, job) {
-    return new Promise(function (ok) {
-      var cp = 0, mate = null, sign = job.turn === 'w' ? 1 : -1, t = setTimeout(end, 8000);
-      function end() { clearTimeout(t); w.onmessage = sfOnMsg; ok(); }
-      w.onmessage = function (e) {
-        var l = String(e.data), m = /score (cp|mate) (-?\d+)/.exec(l);
-        if (m) { if (m[1] === 'cp') { cp = sign * m[2]; mate = null; } else mate = sign * m[2]; }
-        if (/^bestmove/.test(l)) {
-          var v = mate !== null ? { pct: mate > 0 ? 100 : 0, txt: 'M' + Math.abs(mate) }
-            : { pct: Math.round(100 / (1 + Math.exp(-cp / 250))), txt: (Math.abs(cp) / 100).toFixed(1) };
-          evals[job.key] = v; end();
-        }
-      };
-      w.postMessage('setoption name UCI_LimitStrength value false');
-      w.postMessage('position startpos' + (job.key ? ' moves ' + job.key : ''));
-      w.postMessage('go movetime 500');
+  function keyAt(k) { return cur.uci.slice(0, k).join(' '); }
+  function judged(k, prevLoss) { // langkah ke-k (mulai 1); null kalau hasil engine belum lengkap
+    var before = evals[keyAt(k - 1)], after = evals[keyAt(k)];
+    return before && after ? judgeMove(cur.moves[k - 1], cur.pos[k], k - 1, before, after, prevLoss) : null;
+  }
+  function verdict(k) {
+    var prev = k > 1 ? judged(k - 1, 0) : { loss: 0 }, j = prev && judged(k, prev.loss);
+    if (!j) return null;
+    var m = cur.moves[k - 1], side = cur.pos[k - 1].turn, cat = j.cat;
+    // "tricky": korban perwira tanpa pelindung yang belum tentu merugikan
+    if (j.sac && cat !== 'brilliant' && cat !== 'book' && j.loss <= 10 && !isAtt(cur.pos[k].board, m.to, side)) cat = 'tricky';
+    return cat;
+  }
+  function paintMark(cat) {
+    var m = cur.moves[cur.moves.length - 1], info = CAT_INFO.filter(function (c) { return c[0] === cat; })[0];
+    var color = info ? info[2] : '#7b61e8';
+    [m.from, m.to].forEach(function (s) {
+      var sq = view.querySelector('.gmrow .sq[data-s="' + s + '"]');
+      sq.classList.remove('lm'); sq.classList.add('mc'); sq.style.setProperty('--mc', color);
     });
+    var to = view.querySelector('.gmrow .sq[data-s="' + m.to + '"]');
+    if (to.querySelector('.bdg')) return;
+    // kanan atas; kolom h pindah ke kiri atas, baris 8 diturunkan supaya tidak terpotong
+    to.classList.add('hasb');
+    to.insertAdjacentHTML('beforeend', '<span class="bdg' + ((m.to & 7) === 7 ? ' lf' : '') + (m.to < 8 ? ' tp' : '') + '"><img src="' + ICON + (cat === 'great' ? 'great_find' : cat) + '.svg" alt="' + cat + '"></span>');
   }
-  function pump() {
-    if (busy || !want) return;
-    var job = want; want = null; busy = true;
-    sfLoad().then(function () {
-      // antre di rantai yang sama dengan bot supaya perintah tidak tabrakan
-      var p = SF.chain.then(function () { return analyse(SF.w, job); });
-      SF.chain = p.then(function () {}, function () {});
-      return p;
-    }).then(function () {
-      busy = false;
-      if (want) pump(); else if (evals[job.key]) paint(evals[job.key]);
-    }, function () { busy = false; });
+  function refresh() {
+    if (!view || !cur || !view.querySelector('.gmeval')) return;
+    var k = cur.moves.length, e = evals[keyAt(k)];
+    if (e) paintBar(cur.pos[k], e);
+    var cat = k ? verdict(k) : null;
+    if (cat) {
+      paintMark(cat);
+      if (cue === keyAt(k)) { cue = null; if (cat === 'blunder' || cat === 'tricky' || cat === 'brilliant') playSfx(cat); }
+    }
+    // cari posisi yang belum dinilai: sekarang dulu, lalu dua sebelumnya
+    for (var i = k; i >= Math.max(0, k - 2); i--) if (!evals[keyAt(i)]) return analyse(i);
   }
-  function evaluate(pos) {
-    var key = ev.moves.slice(0, ply).join(' ');
-    if (!legalMoves(pos).length) return paint(!inCheck(pos) ? { pct: 50, txt: '½' } : pos.turn === 'w' ? { pct: 0, txt: '0-1' } : { pct: 100, txt: '1-0' });
-    if (evals[key]) { want = null; return paint(evals[key]); }
-    want = { key: key, turn: pos.turn }; pump();
+  function analyse(i) {
+    var pos = cur.pos[i], key = keyAt(i), list = cur.uci.slice(0, i);
+    if (!legalMoves(pos).length) { evals[key] = { cp: inCheck(pos) ? -30000 : 0, best: '' }; return refresh(); }
+    if (busy || Date.now() - failedAt < 15000) return;
+    busy = true;
+    (SF.state === 'ready' && SF.w ? Promise.resolve() : sfLoad()).then(function () { return sfEval(list, 400); })
+      .then(function (r) { busy = false; evals[key] = r; refresh(); }, function () { busy = false; failedAt = Date.now(); });
   }
   function draw() {
-    var pos = fromFEN(START_FEN), hl = [], got = { w: [], b: [] }, snd = null;
+    var pos = fromFEN(START_FEN), hl = [], got = { w: [], b: [] }, snd = null, line = { pos: [pos], moves: [], uci: [] };
     ev.moves.slice(0, ply).forEach(function (u) {
       var m = legalMoves(pos).find(function (x) { return uciOf(x) === u; });
       if (!m) return;
@@ -120,11 +136,12 @@
       if (m.cap) got[side].push(m.cap.toLowerCase());
       snd = { m: m, pos: pos, side: side };
       pos = makeMove(pos, m); hl = [m.from, m.to];
+      line.pos.push(pos); line.moves.push(m); line.uci.push(u);
     });
     // pakai papan & buah yang sama dengan layar game (tema ikut pengaturan)
     var bd = evtActive ? ['ev', '', '', '', evtActive.board] : pick(BOARDS, S.board);
     var cells = pos.board.map(function (p, i) {
-      return '<div class="sq ' + (((i & 7) + (i >> 3)) % 2 ? 'd' : 'l') + (S.hlLast && hl.indexOf(i) >= 0 ? ' lm' : '') + '">' + (p ? pcSvg(p) : '') + '</div>';
+      return '<div data-s="' + i + '" class="sq ' + (((i & 7) + (i >> 3)) % 2 ? 'd' : 'l') + (S.hlLast && hl.indexOf(i) >= 0 ? ' lm' : '') + '">' + (p ? pcSvg(p) : '') + '</div>';
     }).join('');
     var done = ev.status === 'done', end = done && ply === ev.moves.length;
     var info = ev.status === 'soon' ? 'Mulai dalam ' + left(ev) : end ? (ev.result === 'd' ? 'Remis' : (ev.result === 'w' ? ev.white.name : ev.black.name) + ' menang') + ' · ' + (REASON[ev.reason] || 'Batas langkah') : 'Langkah ' + ply;
@@ -132,12 +149,14 @@
       (done ? '<div class="gmctl"><button data-a="first" aria-label="Awal">⏮</button><button data-a="prev" aria-label="Mundur">◀</button><button data-a="play">' + (timer ? 'Jeda' : 'Putar') + '</button><button data-a="next" aria-label="Maju">▶</button><button data-a="speed">' + speed + 'x</button></div>' : '');
     applyBoardImg(view.querySelector('.board'), bd, false);
     updateMuteIcons();
-    if (ev.moves && ev.status !== 'soon') evaluate(pos);
     // bunyi cuma kalau ada langkah maju (bukan saat baru dibuka atau mundur)
     if (ev.moves) {
+      if (heard !== null && ply > heard && snd) cue = line.uci.join(' ');
       if (heard !== null && ply > heard && snd) playMoveSound(snd.m, toSAN(snd.pos, snd.m, legalMoves(snd.pos)), snd.side === 'w');
       heard = ply;
     }
+    cur = line;
+    if (ev.moves && ev.status !== 'soon') refresh();
     var act = {
       back: close,
       first: function () { stop(); ply = 0; },
