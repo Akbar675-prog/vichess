@@ -155,7 +155,7 @@ window.VC = (function () {
     return sb.auth.getSession().then(function (r) { return r.data.session ? r.data.session.access_token : ''; });
   }
   var chans = {};
-  function pvpFind() { return rpc('pvp_find'); }
+  function pvpFind(sec) { return rpc('pvp_find', sec && sec !== 600 ? { p_seconds: sec } : {}); }
   function pvpCancel() { return rpc('pvp_cancel').catch(function () {}); }
   function pvpMove(id, u, s) { return rpc('pvp_move', { p_id: id, p_uci: u, p_san: s }); }
   function pvpAct(id, a, x, y) { return rpc('pvp_act', { p_id: id, p_act: a, p_res: x || null, p_reason: y || null }); }
