@@ -52,6 +52,7 @@ function show(n) {
   if (n === 'slive') renderSlive();
   if (n === 'corak') renderCorak();
   updateMuteIcons();
+  if (typeof syncReviewUrl === 'function') syncReviewUrl(n);
 }
 var sheetClose = null, sheetLock = false;
 function openSheet(html, opts) {
@@ -76,4 +77,3 @@ function confirmSheet(title, text, okLabel, onOk) {
     }
   });
 }
-
