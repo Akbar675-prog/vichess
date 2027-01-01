@@ -29,10 +29,11 @@ function openUserProfile(name, push) {
 function routeInit() {
   var u = new URLSearchParams(location.search).get('u');
   if (location.pathname === '/profile' && u) openUserProfile(u, false);
+  else if (reviewSidFromPath()) openReviewBySid(reviewSidFromPath());
 }
 window.addEventListener('popstate', function () {
   if (!profile) return;
-  if (location.pathname === '/profile') routeInit(); else { pfView = null; show('home'); }
+  if (location.pathname === '/profile' || reviewSidFromPath()) routeInit(); else { pfView = null; show('home'); }
 });
 function openProfile() {
   if (!$('s-more').hidden) pfFrom = 'more';
@@ -54,6 +55,7 @@ function renderProfile() {
   $('pfPic').hidden = guest || !own; $('pfOut').hidden = !own;
   $('pfOut').textContent = guest ? 'Kembali ke Awal' : 'Keluar';
   $('pfCount').textContent = own ? HIST.length : '-';
+  if (!own && !guest && profile.isAdmin) { renderPlayerHistory(p); return; }
   var list = own ? HIST.slice(0, 10) : [], box = $('pfHist');
   if (!list.length) { box.innerHTML = '<div class="h-empty">Belum ada riwayat permainan.</div>'; return; }
   box.innerHTML = '<div class="hist-list">' + list.map(function (g) {
@@ -170,10 +172,13 @@ function openLeaderboard() {
       return '<div class="lbr' + (profile && r.id === profile.id ? ' me' : '') + '"><span class="rk">' + (i + 1) + '</span><span class="av">' + avInner(pp) + '</span><span class="nm">' + chip(pp) + esc(r.name) + '</span><b>' + fmtElo(pp) + '</b></div>';
     }).join('') + '</div><div class="btns"><button class="btn ghost" data-a="ok">Tutup</button></div>';
     close($('sheetBody'));
+    if (profile && profile.isAdmin) $('sheetBody').querySelectorAll('.lbr').forEach(function (el, i) { // admin: ketuk pemain untuk memeriksa partainya
+      el.style.cursor = 'pointer';
+      el.onclick = function () { closeSheet(); openUserProfile(rows[i].name, true); };
+    });
   }, function (e) { toast(VC.errText(e)); closeSheet(); });
 }
 $('hAvatarBtn').onclick = openProfile;
 $('heroCard').onclick = openProfile;
 $('ratingAll').onclick = openLeaderboard;
 $('btnPlay').onclick = function () { show('new'); };
-
