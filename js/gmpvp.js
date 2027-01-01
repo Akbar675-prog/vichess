@@ -1,9 +1,79 @@
 'use strict';
 (function () {
   var css = document.createElement('style');
-  css.textContent = '.gm{display:flex;gap:12px;align-items:center;position:relative;width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.gm img{width:46%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}.gm b{display:block;font-size:16px;line-height:1.3;margin-top:6px}.gmtag{display:inline-block;background:#57534c;color:#fff;font-weight:800;font-size:12px;border-radius:5px;padding:3px 8px}.gmtag.live{background:#e02828}.gmbar{display:flex;justify-content:space-between;margin:4px 0 12px}.gmbar button,.gmctl button{background:#3a3733;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit}#gmView{position:fixed;inset:0;z-index:40;background:#262421;color:#f5f3ee;overflow:auto;padding:12px}#gmView>*{max-width:460px;margin:0 auto 10px}.gmctl{display:flex;gap:6px;justify-content:center}.gmcap{display:flex;align-items:center;gap:6px;min-height:22px}.gmcap span{display:flex}.gmcap .pc{width:20px;height:20px}.gmcap .pc+.pc{margin-left:-12px}.gmcap .pc.b{filter:drop-shadow(0 0 1px #ddd)}.gmcap b{font-size:14px;color:#bbb}.gmbar svg{width:20px;height:20px;fill:currentColor;display:block}.gmrow{display:flex;gap:6px}.gmrow .board{flex:1 1 0;min-width:0;align-self:flex-start}.gmeval{flex:0 0 22px;position:relative;background:#403d39;border-radius:4px;overflow:hidden}.gmeval i{position:absolute;left:0;right:0;bottom:0;background:#f2f1ed;transition:height .3s}.gmeval b{position:absolute;left:0;right:0;text-align:center;font-size:9px;bottom:3px;color:#222}.gmeval b.hitam{bottom:auto;top:3px;color:#fff}.gmrow .sq.mc::before{content:"";position:absolute;inset:0;background:var(--mc);opacity:.6}.gmrow .sq.hasb{overflow:visible;z-index:4}.gmrow .bdg{background:none;box-shadow:none}.gmrow .bdg img{width:100%;height:100%;display:block}';
+  css.textContent = '.gm{display:flex;gap:12px;align-items:center;position:relative;width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.gm img{width:46%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}.gm b{display:block;font-size:16px;line-height:1.3;margin-top:6px}.gmtag{display:inline-block;background:#57534c;color:#fff;font-weight:800;font-size:12px;border-radius:5px;padding:3px 8px}.gmtag.live{background:#e02828}.gmbar{display:flex;justify-content:space-between;margin:4px 0 12px}.gmbar button,.gmctl button{background:#3a3733;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit}#gmView{position:fixed;inset:0;z-index:40;background:#262421;color:#f5f3ee;overflow:auto;padding:12px}#gmView>*{max-width:460px;margin:0 auto 10px}.gmctl{display:flex;gap:6px;justify-content:center}.gmcap{display:flex;align-items:center;gap:6px;min-height:22px}.gmcap span{display:flex}.gmcap .pc{width:20px;height:20px}.gmcap .pc+.pc{margin-left:-12px}.gmcap .pc.b{filter:drop-shadow(0 0 1px #ddd)}.gmcap b{font-size:14px;color:#bbb}.gmbar svg{width:20px;height:20px;fill:currentColor;display:block}.gmrow{display:flex;gap:6px}.gmrow .board{flex:1 1 0;min-width:0;align-self:flex-start}.gmeval{flex:0 0 22px;position:relative;background:#403d39;border-radius:4px;overflow:hidden}.gmeval i{position:absolute;left:0;right:0;bottom:0;background:#f2f1ed;transition:height .3s}.gmeval b{position:absolute;left:0;right:0;text-align:center;font-size:9px;bottom:3px;color:#222}.gmeval b.hitam{bottom:auto;top:3px;color:#fff}.gmrow .sq.mc::before{content:"";position:absolute;inset:0;background:var(--mc);opacity:.6}.gmrow .sq.hasb{overflow:visible;z-index:4}.gmrow .bdg{background:none;box-shadow:none}.gmrow .bdg img{width:100%;height:100%;display:block}.gmctl button:disabled{opacity:.4}.gmrow .board.gmcan .sq{cursor:pointer;user-select:none}';
   document.head.appendChild(css);
   var box = $('gmCard'), events = [], skew = 0, closed = '', view = null, ev = null, ply = 0, timer = null, speed = 1, heard = null;
+  // coba variasi saat tonton ulang, khusus desktop (layar lebar + mouse)
+  var desk = window.matchMedia('(min-width: 860px) and (pointer: fine)');
+  var tri = [], sel = -1, grab = null; // langkah percobaan (UCI) setelah ply, kotak terpilih, seretan
+  function canTry() { return desk.matches && !!ev && ev.status === 'done' && !!cur; }
+  function curPos() { return cur.pos[cur.pos.length - 1]; }
+  function movesFrom(s) { return legalMoves(curPos()).filter(function (m) { return m.from === s; }); }
+  function push(m) {
+    var u = uciOf(m);
+    if (!tri.length && ev.moves[ply] === u) ply++; // sama dengan langkah asli: ikut partai saja
+    else tri.push(u);
+    sel = -1; draw();
+  }
+  function tryMove(from, to) {
+    var ms = movesFrom(from).filter(function (m) { return m.to === to; });
+    if (!ms.length) return false;
+    if (ms.length === 1) push(ms[0]); else askPromoTry(ms);
+    return true;
+  }
+  function askPromoTry(ms) {
+    var white = curPos().turn === 'w', id = ev.id;
+    sel = -1; draw();
+    openSheet('<h3>Pilih promosi</h3><div class="promo">' + ['q', 'r', 'b', 'n'].map(function (p) {
+      return '<button data-p="' + p + '" aria-label="' + ({ q: 'Menteri', r: 'Benteng', b: 'Gajah', n: 'Kuda' })[p] + '">' + pcSvg(white ? p.toUpperCase() : p) + '</button>';
+    }).join('') + '</div>', {
+      bind: function (root) {
+        root.querySelectorAll('[data-p]').forEach(function (b) {
+          b.onclick = function () {
+            closeSheet();
+            if (view && ev && ev.id === id) push(ms.filter(function (m) { return m.promo === b.dataset.p; })[0]);
+          };
+        });
+      }
+    });
+  }
+  function grabDown(e) {
+    var el = e.button === 0 && canTry() && e.target.closest('.gmrow .sq');
+    if (!el) return;
+    e.preventDefault();
+    var s = +el.dataset.s;
+    stop();
+    if (sel >= 0 && sel !== s && tryMove(sel, s)) return;
+    if (!movesFrom(s).length) { sel = -1; draw(); return; }
+    grab = { id: e.pointerId, from: s, x: e.clientX, y: e.clientY, size: el.getBoundingClientRect().width, moved: false, was: sel === s };
+    sel = s; draw();
+    try { view.setPointerCapture(e.pointerId); } catch (er) {}
+  }
+  function grabMove(e) {
+    if (!grab || e.pointerId !== grab.id) return;
+    var g = $('ghost');
+    if (!grab.moved) {
+      if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) <= 6) return;
+      grab.moved = true;
+      g.innerHTML = pcSvg(curPos().board[grab.from]); g.className = 'pcs-' + S.pcs;
+      g.style.width = g.style.height = grab.size + 'px'; g.hidden = false;
+      var src = view.querySelector('.gmrow .sq[data-s="' + grab.from + '"]');
+      if (src) src.classList.add('lift');
+    }
+    g.style.left = (e.clientX - grab.size / 2) + 'px'; g.style.top = (e.clientY - grab.size / 2) + 'px';
+  }
+  function grabUp(e) {
+    if (!grab || e.pointerId !== grab.id) return;
+    var d = grab; grab = null; $('ghost').hidden = true;
+    if (d.moved) {
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      el = e.type === 'pointerup' && el && el.closest('.gmrow .sq');
+      var to = el ? +el.dataset.s : -1;
+      if (to >= 0 && to !== d.from) { if (tryMove(d.from, to)) return; playSfx('illegal'); sel = -1; }
+    } else if (d.was) sel = -1;
+    draw();
+  }
   var LABEL = { soon: 'SEGERA', live: 'LIVE', done: 'SELESAI' };
   function get(id) {
     return fetch('/api/livegmpvp' + (id ? '?id=' + id : '')).then(function (r) { if (!r.ok) throw 0; return r.json(); })
@@ -28,11 +98,17 @@
     if (a) a.onclick = showList;
   }
   function open() {
-    if (!view) { view = document.createElement('div'); view.id = 'gmView'; document.body.appendChild(view); }
+    if (!view) {
+      view = document.createElement('div'); view.id = 'gmView'; document.body.appendChild(view);
+      view.addEventListener('pointerdown', grabDown);
+      view.addEventListener('pointermove', grabMove);
+      view.addEventListener('pointerup', grabUp);
+      view.addEventListener('pointercancel', grabUp);
+    }
     stop();
   }
   function stop() { clearInterval(timer); timer = null; }
-  function close() { stop(); ev = null; view.remove(); view = null; }
+  function close() { stop(); ev = null; grab = null; $('ghost').hidden = true; view.remove(); view = null; }
   function head(t) { return '<div class="gmbar"><button data-a="back">Kembali</button><button data-mute><svg viewBox="0 0 24 24"></svg></button></div><h3>' + esc(t) + '</h3>'; }
   function showList() {
     open(); ev = null;
@@ -40,7 +116,7 @@
     view.querySelector('[data-a="back"]').onclick = close; bind(view); updateMuteIcons();
   }
   function watch(id) {
-    open(); ev = { id: id }; ply = 0; heard = null; lastEval = { pct: 50, txt: '' };
+    open(); ev = { id: id }; ply = 0; tri = []; sel = -1; cur = null; heard = null; lastEval = { pct: 50, txt: '' };
     view.innerHTML = head('Memuat...'); view.querySelector('[data-a="back"]').onclick = close;
     load(true);
   }
@@ -164,10 +240,12 @@
   }
   function draw() {
     var pos = fromFEN(START_FEN), hl = [], got = { w: [], b: [] }, snd = null, line = { pos: [pos], moves: [], uci: [] };
-    ev.moves.slice(0, ply).forEach(function (u) {
-      var m = legalMoves(pos).find(function (x) { return uciOf(x) === u; });
+    var alt = []; // notasi langkah percobaan
+    ev.moves.slice(0, ply).concat(tri).forEach(function (u, i) {
+      var legal = legalMoves(pos), m = legal.find(function (x) { return uciOf(x) === u; });
       if (!m) return;
       var side = pos.turn;
+      if (i >= ply) alt.push((i % 2 ? (alt.length ? '' : ((i + 1) / 2) + '... ') : (i / 2 + 1) + '. ') + toSAN(pos, m, legal));
       if (m.cap) got[side].push(m.cap.toLowerCase());
       snd = { m: m, pos: pos, side: side };
       pos = makeMove(pos, m); hl = [m.from, m.to];
@@ -175,33 +253,38 @@
     });
     // pakai papan & buah yang sama dengan layar game (tema ikut pengaturan)
     var bd = evtActive ? ['ev', '', '', '', evtActive.board] : pick(BOARDS, S.board);
+    var targets = {};
+    if (sel >= 0) legalMoves(pos).forEach(function (m) { if (m.from === sel) targets[m.to] = m.cap ? ' t hp' : ' t'; });
     var cells = pos.board.map(function (p, i) {
-      return '<div data-s="' + i + '" class="sq ' + (((i & 7) + (i >> 3)) % 2 ? 'd' : 'l') + (S.hlLast && hl.indexOf(i) >= 0 ? ' lm' : '') + '">' + (p ? pcSvg(p) : '') + '</div>';
+      return '<div data-s="' + i + '" class="sq ' + (((i & 7) + (i >> 3)) % 2 ? 'd' : 'l') + (S.hlLast && hl.indexOf(i) >= 0 ? ' lm' : '') + (sel === i ? ' sel' : '') + (targets[i] || '') + '">' + (p ? pcSvg(p) : '') + '</div>';
     }).join('');
-    var done = ev.status === 'done', end = done && ply === ev.moves.length;
+    var done = ev.status === 'done', end = done && !tri.length && ply === ev.moves.length;
     var info = ev.status === 'soon' ? 'Mulai dalam ' + left(ev) : end ? (ev.result === 'd' ? 'Remis' : (ev.result === 'w' ? ev.white.name : ev.black.name) + ' menang') + ' · ' + (REASON[ev.reason] || 'Batas langkah') : 'Langkah ' + ply;
-    view.innerHTML = head(ev.title) + '<div>' + tag(ev) + '</div>' + name(ev.black) + caps('b', got, pos.board) + '<div class="gmrow">' + barHtml() + '<div class="board bd-' + bd[0] + ' pcs-' + S.pcs + '" style="' + (bd[2] ? '--sq-l:' + bd[2] + ';--sq-d:' + bd[3] : '') + '">' + cells + '</div></div>' + name(ev.white) + caps('w', got, pos.board) + '<div role="status">' + esc(info) + '</div>' +
-      (done ? '<div class="gmctl"><button data-a="first" aria-label="Awal">⏮</button><button data-a="prev" aria-label="Mundur">◀</button><button data-a="play">' + (timer ? 'Jeda' : 'Putar') + '</button><button data-a="next" aria-label="Maju">▶</button><button data-a="speed">' + speed + 'x</button></div><div class="gmctl"><button data-a="pgn">Salin PGN</button></div>' : '');
+    if (tri.length) info = 'Variasi: ' + alt.join(' ') + (legalMoves(pos).length ? '' : inCheck(pos) ? ' · Skakmat' : ' · Pat');
+    view.innerHTML = head(ev.title) + '<div>' + tag(ev) + '</div>' + name(ev.black) + caps('b', got, pos.board) + '<div class="gmrow">' + barHtml() + '<div class="board' + (done && desk.matches ? ' gmcan' : '') + ' bd-' + bd[0] + ' pcs-' + S.pcs + '" style="' + (bd[2] ? '--sq-l:' + bd[2] + ';--sq-d:' + bd[3] : '') + '">' + cells + '</div></div>' + name(ev.white) + caps('w', got, pos.board) + '<div role="status">' + esc(info) + '</div>' +
+      (done ? '<div class="gmctl"><button data-a="first" aria-label="Awal">⏮</button><button data-a="prev" aria-label="Mundur">◀</button><button data-a="play">' + (timer ? 'Jeda' : 'Putar') + '</button><button data-a="next" aria-label="Maju"' + (tri.length ? ' disabled' : '') + '>▶</button><button data-a="speed">' + speed + 'x</button></div><div class="gmctl"><button data-a="pgn">Salin PGN</button>' + (tri.length ? '<button data-a="line">↩ Kembali ke partai</button>' : '') + '</div>' : '');
     applyBoardImg(view.querySelector('.board'), bd, false);
     updateMuteIcons();
     // bunyi cuma kalau ada langkah maju (bukan saat baru dibuka atau mundur)
     if (ev.moves) {
-      if (heard !== null && ply > heard && snd) cue = line.uci.join(' ');
-      if (heard !== null && ply > heard && snd) playMoveSound(snd.m, toSAN(snd.pos, snd.m, legalMoves(snd.pos)), snd.side === 'w');
-      heard = ply;
+      var len = line.moves.length;
+      if (heard !== null && len > heard && snd) cue = line.uci.join(' ');
+      if (heard !== null && len > heard && snd) playMoveSound(snd.m, toSAN(snd.pos, snd.m, legalMoves(snd.pos)), snd.side === 'w');
+      heard = len;
     }
     cur = line;
     if (ev.moves && ev.status !== 'soon') refresh();
     var act = {
       back: close,
       pgn: copyPgn,
-      first: function () { stop(); ply = 0; },
-      prev: function () { stop(); ply = Math.max(0, ply - 1); },
+      first: function () { stop(); ply = 0; tri = []; },
+      prev: function () { stop(); if (tri.length) tri.pop(); else ply = Math.max(0, ply - 1); },
       next: function () { stop(); ply = Math.min(ev.moves.length, ply + 1); },
-      play: function () { if (timer) stop(); else { if (ply === ev.moves.length) ply = 0; run(); } },
+      line: function () { tri = []; },
+      play: function () { if (timer) stop(); else { tri = []; if (ply === ev.moves.length) ply = 0; run(); } },
       speed: function () { speed = speed === 4 ? 1 : speed * 2; if (timer) { stop(); run(); } }
     };
-    view.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { act[b.dataset.a](); if (view && ev) draw(); }; });
+    view.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { sel = -1; act[b.dataset.a](); if (view && ev) draw(); }; });
   }
   function run() { timer = setInterval(function () { if (ply < ev.moves.length) ply++; if (ply >= ev.moves.length) stop(); draw(); }, 1200 / speed); }
   var n = 0;
