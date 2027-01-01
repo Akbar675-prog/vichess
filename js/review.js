@@ -1,6 +1,7 @@
 'use strict';
 function openReview(g) {
   curReviewGame = g;
+  if (!g.shared && !g.sid) { g.sid = newSid(); saveHistoryAll(g); } // partai lama belum punya tautan
   function maybePlayBrilliant(game) {
     if (!game || !game.review || brilliantPlayedIds[game.id]) return;
     var myKey = game.you === 'w' ? 'w' : 'b';
@@ -80,13 +81,21 @@ function renderReview(g) {
       phaseRow('Babak Akhir', 'end') +
     '</div>';
 }
-$('rvBack').onclick = function () { show('home'); };
+$('rvBack').onclick = function () {
+  /* admin kembali ke profil pemain yang sedang diperiksa */
+  if (curReviewGame && curReviewGame.shared && pfView) { pfPush(pfView.name); show('profile'); }
+  else show('home');
+};
 $('rvNew').onclick = function () { show('new'); };
 $('rvShare').onclick = function () {
-  if (!curReviewGame) return;
-  var s = curReviewGame.moves.map(function (m, i) { return (i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + m.san; }).join(' ');
-  toast('Notasi disalin!');
-  try { navigator.clipboard.writeText(s); } catch (e) {}
+  var g = curReviewGame;
+  if (!g) return;
+  /* tamu tidak tersimpan di server, jadi yang disalin notasinya */
+  var link = g.sid && (g.shared || !guest) ? location.origin + '/review/' + g.sid : '';
+  var text = link || g.moves.map(function (m, i) { return (i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + m.san; }).join(' ');
+  function fail() { toast(link || 'Gagal menyalin.'); }
+  if (!navigator.clipboard) { fail(); return; }
+  navigator.clipboard.writeText(text).then(function () { toast(link ? 'Tautan disalin (khusus kamu & admin).' : 'Notasi disalin!'); }, fail);
 };
 $('rvStartBtn').onclick = function () {
   if (!curReviewGame) return;
@@ -344,7 +353,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
       var prev = ps[rpIdx - 1], u = g.moves[rpIdx - 1].uci;
       var m = legalMoves(prev).filter(function (x) { return uciOf(x) === u; })[0];
       var reply = next ? find(view, next.bestSan) : null;
-      var who = st.side === g.you ? 'Kamu' : 'Lawan', bad = ['inaccuracy', 'mistake', 'miss', 'blunder'].indexOf(st.cat) >= 0;
+      var who = g.shared ? (st.side === g.you ? g.myName : g.oppName) : (st.side === g.you ? 'Kamu' : 'Lawan'), bad = ['inaccuracy', 'mistake', 'miss', 'blunder'].indexOf(st.cat) >= 0;
       var mate = st.san.indexOf('#') >= 0, th = mate ? [] : threats(view, m.to, st.side);
       ci = CAT_INFO.filter(function (c) { return c[0] === st.cat; })[0];
       shown = m;
