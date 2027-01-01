@@ -2,7 +2,7 @@
 var SF_FILE = 'stockfish-19-lite-single';
 var SF_SRC = [
   { js: 'https://raw.githubusercontent.com/Akbar675-prog/stockfish/refs/heads/main/stockfish-19-lite-single.js', wasm: 'https://raw.githubusercontent.com/Akbar675-prog/stockfish/refs/heads/main/stockfish-19-lite-single.wasm' },
-  { js: SF_FILE + '.js', wasm: SF_FILE + '.wasm' },
+  { js: '/' + SF_FILE + '.js', wasm: '/' + SF_FILE + '.wasm' },
   { js: 'https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/' + SF_FILE + '.js', wasm: 'https://cdn.jsdelivr.net/npm/stockfish@19.0.1/bin/' + SF_FILE + '.wasm' },
   { js: 'https://unpkg.com/stockfish@19.0.1/bin/' + SF_FILE + '.js', wasm: 'https://unpkg.com/stockfish@19.0.1/bin/' + SF_FILE + '.wasm' }
 ];
@@ -90,4 +90,3 @@ var REASON = {
   '50': 'Aturan 50 langkah', ulang: 'Posisi berulang tiga kali', waktu: 'Waktu habis',
   menyerah: 'Menyerah', sepakat: 'Remis atas kesepakatan'
 };
-
