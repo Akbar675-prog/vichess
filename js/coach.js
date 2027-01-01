@@ -24,6 +24,7 @@ var COACHES = [
   },
   {
     id: 'levy', name: 'Levy', file: 'Levy.png',
+    volume: 0.5, // rekaman Levy lebih kencang dari pelatih lain (1 = penuh)
     say: "Hey, it's Levy, GothamChess! Ready to play? Pick your color and let's go.",
     msPerSound: 55,
     rive: true,
@@ -253,6 +254,7 @@ function playVoice(src) {
   if (isMuted) return;
   if (activeVo) { try { activeVo.pause(); } catch (e) {} }
   activeVo = new Audio(src);
+  activeVo.volume = coachById(coachSelId).volume || 1;
   var p = activeVo.play();
   if (p && p.catch) p.catch(function (e) { console.warn('voice', e); });
 }
@@ -466,4 +468,3 @@ $('vscPlayBtn').onclick = function () {
   };
   startGame({ mode: 'bot', lv: coachBot, you: vscCol === 'r' ? null : vscCol });
 };
-
