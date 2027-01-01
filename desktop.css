@@ -1,0 +1,154 @@
+/* Tata letak layar lebar (Windows / "Situs desktop"). Tampilan HP (< 900px) tidak berubah. */
+.hcol, .bpick, .blist { display: contents; }
+
+@media (min-width: 900px) {
+  :root { --side: 210px; --gut: 24px; }
+  #app { max-width: none; }
+
+  /* Menu utama pindah ke kiri */
+  #s-home, #s-more, #s-puzzle { padding-left: var(--side); }
+  #navHome, #navMore, #navPuzzle { position: absolute; top: 0; bottom: 0; left: 0; width: var(--side); }
+  #app .nav { height: 100%; display: flex; flex-direction: column; gap: 4px; padding: 18px 10px; border-top: 0; border-right: 1px solid #343230; overflow-y: auto; }
+  #app .nav button { flex-direction: row; gap: 14px; padding: 13px 14px; font-size: 17px; }
+  #app .nav button:hover { background: rgba(255,255,255,.05); }
+  #app .nav button.on { background: var(--card); }
+  #app .nav button.on::before { top: 12px; bottom: 12px; left: -10px; right: auto; width: 4px; height: auto; border-radius: 0 3px 3px 0; }
+
+  /* Beranda: dua kolom */
+  #s-home .home-top, #s-home .scroll, #s-home .playbar { padding-left: max(var(--gut), (100% - 1080px) / 2); padding-right: max(var(--gut), (100% - 1080px) / 2); }
+  #s-home .scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-content: start; }
+  #s-home .hcol { display: block; min-width: 0; }
+  #s-home .hcol + .hcol > .sec-h:first-child { margin-top: 6px; }
+  #s-home .playbar .btn { max-width: 480px; margin: 0 auto; }
+
+  /* Layar awal dan form */
+  #s-welcome:not([hidden]) { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 32px; }
+  #s-welcome .hero { grid-column: 1; grid-row: 1 / -1; }
+  #s-welcome .king { height: min(440px, 60vh); }
+  #s-welcome .floor { left: 0; right: 0; }
+  #s-welcome .top { grid-column: 2; grid-row: 1; align-self: start; padding-right: 32px; }
+  #s-welcome .tag { grid-column: 2; }
+  #s-welcome .welcome-bottom { grid-column: 2; grid-row: 2 / 4; align-self: center; width: 100%; max-width: 440px; justify-self: center; }
+  .form { width: 100%; max-width: 460px; margin: 0 auto; }
+  .newbody { width: 100%; max-width: 560px; margin: 0 auto; overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 20px; }
+
+  /* Daftar (Selengkapnya, Pengaturan, Sunting Profil) */
+  #moreList, #stList, #spList, #slList, #s-editprof .lscroll { padding-left: max(var(--gut), (100% - 720px) / 2); padding-right: max(var(--gut), (100% - 720px) / 2); }
+
+  /* Pilih bot: lawan terpilih di kiri, daftar di kanan */
+  #s-bot .bscroll { display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); gap: 32px; align-content: start; padding-left: max(var(--gut), (100% - 1080px) / 2); padding-right: max(var(--gut), (100% - 1080px) / 2); }
+  #s-bot .bpick { display: block; position: sticky; top: 0; align-self: start; }
+  #s-bot .blist { display: block; min-width: 0; }
+  #s-bot .bgrid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  #s-bot .bbar > * { max-width: 520px; margin-left: auto; margin-right: auto; }
+
+  /* Pilih pelatih */
+  #coachScroll { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 32px; align-content: start; padding-left: max(var(--gut), (100% - 1040px) / 2); padding-right: max(var(--gut), (100% - 1040px) / 2); }
+  #coachScroll .cstage { position: sticky; top: 0; align-self: start; }
+  #coachScroll .cgrid-coaches { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); align-content: start; }
+  #s-coach .bbar .btn { max-width: 480px; margin: 0 auto; }
+
+  /* Lawan pelatih */
+  #s-vscoach:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 440px)); grid-template-rows: auto minmax(0, 1fr); justify-content: center; column-gap: 24px; padding: 0 var(--gut) var(--gut); }
+  #s-vscoach > .hdr { grid-column: 1 / -1; }
+  #s-vscoach > div.g { min-height: 0; overflow-y: auto; padding: 0; }
+  #s-vscoach .vsc-mini-board { max-width: calc(100vh - 240px); min-width: 240px; margin: 4px auto 0; }
+  #s-vscoach .vsc-panel { margin: 0; border-radius: 18px; }
+
+  /* Permainan: papan mengikuti tinggi layar, panel di kanan */
+  #s-game:not([hidden]) {
+    --bs: max(240px, min(100vh - 128px, 100vw - 430px, 880px));
+    --bs: max(240px, min(100dvh - 128px, 100vw - 430px, 880px));
+    display: grid; grid-template-columns: var(--bs) 340px; column-gap: 24px;
+    grid-template-rows: 52px 32px calc(var(--bs) - 96px) 64px 52px;
+    justify-content: center; align-content: safe center;
+  }
+  #s-game > * { grid-column: 2; min-width: 0; }
+  #s-game > .pbar { grid-column: 1; grid-row: 1; padding: 0 2px; align-self: stretch; }
+  #s-game > .bw.g { grid-column: 1; grid-row: 2 / 5; padding: 0; }
+  #s-game > .bw ~ .pbar { grid-row: 5; }
+  #s-game > .hdr { grid-row: 1; background: var(--card); border-radius: 14px 14px 0 0; }
+  #s-game > .status { grid-row: 2; background: var(--bg-deep); padding: 7px 10px; font-size: 14px; }
+  #s-game > .moves { grid-row: 3; display: grid; grid-template-columns: 52px 1fr 1fr; grid-auto-rows: max-content; align-content: start; overflow: hidden auto; white-space: normal; background: var(--bg-deep); padding: 8px 12px; }
+  #s-game .mn { margin: 0; align-self: center; }
+  #s-game .mv { font-size: 15px; padding: 4px 8px; }
+  #s-game > .acts { grid-row: 4 / 6; align-items: stretch; background: var(--card); border-radius: 0 0 14px 14px; padding: 10px; }
+  #s-game .ab { justify-content: center; font-size: 13px; background: var(--card-2); }
+  #s-game .ab svg { width: 24px; height: 24px; }
+  #s-game .pname { font-size: 17px; }
+  #s-game .pelo { font-size: 13px; }
+  #s-game .clock { font-size: 22px; min-width: 96px; }
+  #s-game .pbar .av.sm { width: 40px; height: 40px; }
+
+  /* Teka-teki */
+  #s-puzzle > .pz-chips, #s-puzzle > .pz-tabs, #s-puzzle > .pz-foot { width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; }
+  #s-puzzle .pz-banner { max-width: 640px; }
+  #s-solve:not([hidden]) {
+    --bs: max(240px, min(100vh - 48px, 100vw - 430px, 880px));
+    --bs: max(240px, min(100dvh - 48px, 100vw - 430px, 880px));
+    display: grid; grid-template-columns: var(--bs) 360px; grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    justify-content: center; column-gap: 24px; padding: var(--gut) 0;
+  }
+  #s-solve > * { grid-column: 2; min-width: 0; }
+  #s-solve > #svBoard { grid-column: 1; grid-row: 1 / -1; align-self: center; }
+  #s-solve > .hdr { grid-row: 1; }
+  #s-solve > .pz-chips { grid-row: 2; }
+  #s-solve > .pz-coach { grid-row: 3; }
+  #s-solve > .pz-foot { grid-row: 4; align-self: end; }
+  #s-solve > .pz-bar { grid-row: 5; margin: 0; }
+
+  /* Ulasan */
+  .rv-graph { height: 110px; }
+  #rvBody, #s-review .rv-foot { padding-left: max(var(--gut), (100% - 680px) / 2); padding-right: max(var(--gut), (100% - 680px) / 2); }
+  #s-revplay:not([hidden]) {
+    --bs: max(240px, min(100vh - 48px, 100vw - 450px, 880px));
+    --bs: max(240px, min(100dvh - 48px, 100vw - 450px, 880px));
+    display: grid; grid-template-columns: calc(var(--bs) + 10px) 380px; grid-template-rows: auto auto auto minmax(0, 1fr);
+    justify-content: center; column-gap: 24px; padding: var(--gut) 0;
+  }
+  #s-revplay > * { grid-column: 2; min-width: 0; }
+  #s-revplay > .cr-mid { grid-column: 1; grid-row: 1 / -1; align-self: center; }
+  #s-revplay > .hdr { grid-row: 1; }
+  #s-revplay > .cr-top { grid-row: 2; padding-left: 0; padding-right: 0; }
+  #s-revplay > .cr-nav { grid-row: 3; padding-left: 0; padding-right: 0; }
+  #s-revplay > .cr-bar { grid-row: 4; align-self: end; margin: 0; padding: 0; }
+  .bdg, .co { font-size: 13px; }
+
+  /* Hasil, profil, corak */
+  #s-result .res-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
+  #s-profile > * { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
+  #s-profile .pf-banner { max-height: 220px; }
+  #s-corak:not([hidden]) {
+    display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 520px); grid-template-rows: auto auto minmax(0, 1fr);
+    justify-content: center; column-gap: 32px;
+  }
+  #s-corak > .sbar { grid-column: 1 / -1; }
+  #s-corak > .cvw { grid-column: 1; grid-row: 2 / 4; align-self: start; width: 100%; max-width: calc(100vh - 100px); padding-top: var(--gut); }
+  #s-corak > .ctabs, #s-corak > .lscroll { grid-column: 2; min-height: 0; }
+
+  /* Jendela bawah jadi kotak di tengah */
+  #sheet { align-items: center; padding: var(--gut); }
+  .sheet { border-radius: 18px; max-height: 100%; }
+  .sheet::before { display: none; }
+  #toast { bottom: 32px; }
+
+  /* Tayangan acara GM PvP */
+  #gmView:has(.gmrow) {
+    --bs: max(240px, min(100vh - 150px, 100vw - 470px, 820px));
+    --bs: max(240px, min(100dvh - 150px, 100vw - 470px, 820px));
+    display: grid; grid-template-columns: calc(var(--bs) + 28px) 360px; grid-template-rows: auto auto 64px 28px 32px calc(var(--bs) - 142px) auto auto;
+    grid-auto-flow: row; justify-content: center; align-content: safe center; column-gap: 24px; row-gap: 6px;
+  }
+  #gmView:has(.gmrow) > * { grid-column: 2; max-width: none; width: 100%; min-width: 0; margin: 0; }
+  #gmView:has(.gmrow) > :nth-child(4) { grid-column: 1; grid-row: 1; }
+  #gmView:has(.gmrow) > :nth-child(5) { grid-column: 1; grid-row: 2; }
+  #gmView:has(.gmrow) > .gmrow { grid-column: 1; grid-row: 3 / 7; align-self: start; }
+  #gmView:has(.gmrow) > :nth-child(7) { grid-column: 1; grid-row: 7; }
+  #gmView:has(.gmrow) > :nth-child(8) { grid-column: 1; grid-row: 8; }
+  #gmView:has(.gmrow) > :nth-child(1) { grid-row: 1 / 3; }
+  #gmView:has(.gmrow) > h3 { grid-row: 3; }
+  #gmView:has(.gmrow) > :nth-child(3) { grid-row: 4; }
+  #gmView:has(.gmrow) > [role=status] { grid-row: 5; }
+  #gmView:has(.gmrow) > .gmctl { align-self: start; }
+  #gmView:not(:has(.gmrow)) > * { max-width: 680px; }
+}
