@@ -10,6 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://unpkg.com/@rive-app/canvas@2.17.3"></script>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/desktop.css">
 </head>
 <body>
 
@@ -104,6 +105,7 @@
       </div>
     </header>
     <div class="scroll g">
+      <div class="hcol">
       <button class="hero2" id="heroCard" aria-label="Profil"></button>
       <div id="gmCard"></div>
 
@@ -117,6 +119,8 @@
 
       <div class="sec-h"><h3>Teman-teman <span class="badge">0</span></h3><button class="linkbtn sm" id="friendsAll">Lihat Semua</button></div>
       <div class="empty-friends">Belum ada teman.</div>
+      </div>
+      <div class="hcol">
 
       <div class="sec-h">
         <h3>Riwayat Permainan <span class="badge" id="histCount">0</span></h3>
@@ -130,6 +134,7 @@
       </div>
       <div id="histBox"></div>
       <button class="h-all-btn" id="histAllBtn" hidden>Lihat Semua Partai</button>
+      </div>
     </div>
     <div class="playbar g"><button class="btn big" id="btnPlay">Bermain</button></div>
     <div id="navHome"></div>
@@ -177,11 +182,15 @@
       <div class="btitle"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="18" rx="3" fill="#cfe3f7"/><rect x="6" y="8" width="20" height="12" rx="2" fill="#5ea0e8"/><circle cx="12.5" cy="13" r="1.6" fill="#1d1c1a"/><circle cx="19.5" cy="13" r="1.6" fill="#1d1c1a"/><path d="M12 16.5q4 2.6 8 0" fill="none" stroke="#1d1c1a" stroke-width="1.6" stroke-linecap="round"/><rect x="10" y="25" width="12" height="3" rx="1.5" fill="#9a9690"/></svg>Bot</div><span class="sp"></span>
     </header>
     <div class="bscroll g" id="botScroll">
+      <div class="bpick">
       <div class="bhero"><div class="bhav" id="bhAv"></div><div class="bubble" id="bhMsg"></div></div>
       <div class="bname"><b id="bhName"></b><span id="bhElo"></span><span class="fl" id="bhFlag"></span></div>
       <p class="bsub" id="bhSub" hidden></p>
+      </div>
+      <div class="blist">
       <div class="bgrid" id="botTop"></div>
       <div id="botCats"></div>
+      </div>
     </div>
     <div class="bbar g">
       <div class="brow">
