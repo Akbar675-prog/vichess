@@ -132,6 +132,7 @@ function fakeMouthHide() { if (lipFake) lipFake.classList.remove('open'); }
 
 function showViseme(inst, v) {
   if (!inst) return;
+  if (inst.mixer) { inst.mixer.viseme(v); return; }
   var names = inst.animationNames || [];
   var name = visemeName(names, v);
 
