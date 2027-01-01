@@ -3,17 +3,17 @@ var pvpT = null, pvpBusy = false;
 function pvpSearch() {
   if (guest || !VC.ok()) { toast('Masuk dengan akun untuk bermain melawan pemain lain.'); setMode('login'); show('email'); return; }
   if (pvpBusy) return; pvpBusy = true;
-  openSheet('<h3>Mencari lawan…</h3><p class="sub">Menunggu pemain lain menekan Memulai permainan (10 mnt, berating).</p><div class="btns"><button class="btn ghost" data-a="x">Batal</button></div>', {
+  openSheet('<h3>Mencari lawan…</h3><p class="sub">Menunggu pemain lain menekan Memulai permainan (' + timeName(pvpTc) + ', berating).</p><div class="btns"><button class="btn ghost" data-a="x">Batal</button></div>', {
     lock: true,
     bind: function (r) { r.querySelector('[data-a="x"]').onclick = function () { pvpStop(); closeSheet(); }; }
   });
   function poll() {
     if (!pvpBusy) return;
-    VC.pvpFind().then(function (d) {
+    VC.pvpFind(pvpTc).then(function (d) {
       if (!pvpBusy) return;
       if (d && d.status === 'matched') /* null = belum ada lawan, coba lagi */ { pvpStop(); closeSheet(); pvpEnter(d.match_id); return; }
       pvpT = setTimeout(poll, 2000);
-    }).catch(function (e) { pvpStop(); closeSheet(); toast(VC.errText(e)); });
+    }).catch(function (e) { pvpStop(); closeSheet(); toast(e.code === 'PGRST202' ? 'Waktu ini belum aktif di server. Pilih 10 menit.' : VC.errText(e)); });
   }
   poll();
 }
