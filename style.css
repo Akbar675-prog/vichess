@@ -861,3 +861,377 @@ select.ep-in { background: #2f2d2a; }
 .tidot:nth-child(1){-webkit-animation-delay:200ms}
 .tidot:nth-child(2){-webkit-animation-delay:300ms}
 .tidot:nth-child(3){-webkit-animation-delay:400ms}
+
+/* ==========================================================================
+   Desktop / Windows Responsive Layout (>= 860px)
+   ========================================================================== */
+@media (min-width: 860px) {
+  #app {
+    max-width: 1360px;
+    width: 100%;
+    box-shadow: 0 0 60px rgba(0, 0, 0, .45);
+  }
+
+  /* Welcome screen: balanced 2-column hero + actions */
+  #s-welcome {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+  }
+  #s-welcome .top {
+    grid-column: 1 / -1;
+    padding: 20px 36px 0;
+  }
+  #s-welcome .hero { height: 100%; }
+  #s-welcome .floor {
+    -webkit-mask-image: radial-gradient(ellipse 68% 85% at 50% 100%, #000 15%, transparent 82%);
+    mask-image: radial-gradient(ellipse 68% 85% at 50% 100%, #000 15%, transparent 82%);
+  }
+  #s-welcome .king { height: min(440px, 56vh); }
+  #s-welcome .welcome-bottom {
+    max-width: 460px;
+    width: 100%;
+    justify-self: center;
+    padding: 24px 36px;
+  }
+  #s-welcome .tag {
+    font-size: clamp(38px, 4vw, 54px);
+    margin: 0 0 28px;
+  }
+
+  /* Focused single-column screens centered cleanly */
+  #s-email .hdr, #s-email .form,
+  #s-new .hdr, #s-new .newbody,
+  #s-settings .hdr, #s-settings .lscroll,
+  #s-splay .hdr, #s-splay .lscroll,
+  #s-slive .hdr, #s-slive .lscroll,
+  #s-editprof .hdr, #s-editprof .lscroll {
+    max-width: 580px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #s-new .newbody {
+    justify-content: center;
+    flex: 1;
+    padding-bottom: 40px;
+  }
+  #s-review .hdr, #s-review .rv-graph, #s-review .rv-scroll, #s-review .rv-foot {
+    max-width: 720px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #s-profile .pf-banner { min-height: 150px; }
+  #s-profile .pf-body {
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  #s-result .res-in {
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* Screens with main navigation: convert bottom bar into left sidebar */
+  #s-home, #s-puzzle, #s-more {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+  }
+  #s-home { grid-template-rows: auto 1fr auto; }
+  #s-home #navHome {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: 100%;
+  }
+  #s-home .home-top,
+  #s-home .scroll,
+  #s-home .playbar {
+    grid-column: 2;
+    max-width: 920px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #s-home .playbar { padding-bottom: 18px; }
+  #s-home .playbar .btn.big {
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  #s-more { grid-template-rows: auto 1fr; }
+  #s-more #navMore {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: 100%;
+  }
+  #s-more .mtop,
+  #s-more .lscroll {
+    grid-column: 2;
+    max-width: 720px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  #s-puzzle { grid-template-rows: auto auto auto 1fr auto; }
+  #s-puzzle #navPuzzle {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: 100%;
+  }
+  #s-puzzle .hdr,
+  #s-puzzle .pz-chips,
+  #s-puzzle .pz-tabs,
+  #s-puzzle .pz-scroll,
+  #s-puzzle .pz-foot {
+    grid-column: 2;
+    max-width: 760px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #s-puzzle .pz-scroll { border-radius: 16px; }
+
+  #navHome .nav, #navPuzzle .nav, #navMore .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    border-top: 0;
+    border-right: 1px solid #343230;
+    padding: 20px 12px;
+  }
+  #navHome .nav button, #navPuzzle .nav button, #navMore .nav button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+  #navHome .nav button.on, #navPuzzle .nav button.on, #navMore .nav button.on {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: inset 4px 0 0 var(--green);
+  }
+
+  /* Game screen: board + clocks on left, header + status + moves + actions on right */
+  #s-game {
+    display: grid;
+    grid-template-columns: minmax(380px, min(72vh, 620px)) minmax(280px, 380px);
+    grid-template-rows: auto auto 1fr auto;
+    justify-content: center;
+    align-content: center;
+    gap: 8px 28px;
+    padding: 16px 28px;
+    overflow: hidden;
+  }
+  #s-game > .pbar:nth-child(2) {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 4px 0;
+  }
+  #s-game > .bw.g {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #s-game > .bw.g .board {
+    width: 100%;
+    max-width: min(72vh, 620px);
+  }
+  #s-game > .pbar:nth-child(4) {
+    grid-column: 1;
+    grid-row: 4;
+    padding: 4px 0;
+  }
+  #s-game > .hdr {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 6px 12px;
+    background: var(--card);
+    border-radius: 14px;
+  }
+  #s-game > .status {
+    grid-column: 2;
+    grid-row: 2;
+    background: var(--card);
+    border-radius: 12px;
+    padding: 8px 12px;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #s-game > .moves {
+    grid-column: 2;
+    grid-row: 3;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    white-space: normal;
+    min-height: 200px;
+    max-height: 100%;
+    gap: 6px;
+  }
+  #s-game > .acts {
+    grid-column: 2;
+    grid-row: 4;
+    padding: 0;
+    gap: 8px;
+  }
+  #s-game .ab {
+    padding: 10px 6px;
+    font-size: 13px;
+    border-radius: 12px;
+  }
+  #s-game .ab svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Puzzle solve screen: board on left, coach + progress + controls on right */
+  #s-solve {
+    display: grid;
+    grid-template-columns: minmax(360px, min(72vh, 580px)) minmax(280px, 380px);
+    grid-template-rows: auto auto auto 1fr auto;
+    justify-content: center;
+    align-content: center;
+    gap: 10px 28px;
+    padding: 16px 28px;
+    overflow: hidden;
+  }
+  #s-solve > #svBoard {
+    grid-column: 1;
+    grid-row: 1 / 6;
+    width: 100%;
+    max-width: min(72vh, 580px);
+    align-self: center;
+  }
+  #s-solve > .hdr { grid-column: 2; grid-row: 1; padding: 0; }
+  #s-solve > .pz-chips { grid-column: 2; grid-row: 2; padding: 0; }
+  #s-solve > .pz-coach { grid-column: 2; grid-row: 3; padding: 0; margin: 0; }
+  #s-solve > .pz-foot { grid-column: 2; grid-row: 4; padding: 0; align-self: end; }
+  #s-solve > .pz-bar { grid-column: 2; grid-row: 5; padding: 0; margin-top: 0; }
+
+  /* Review play screen: board + evalbar on left, note + moves + controls on right */
+  #s-revplay .hdr { max-width: 1020px; width: 100%; margin: 0 auto; }
+  #s-revplay > .g:not(.hdr) {
+    display: grid;
+    grid-template-columns: minmax(360px, min(68vh, 560px)) minmax(280px, 380px);
+    grid-template-rows: auto 1fr auto;
+    justify-content: center;
+    gap: 12px 28px;
+    max-width: 1020px;
+    width: 100%;
+    margin: auto;
+    padding-top: 8px;
+    padding-bottom: 20px;
+  }
+  #s-revplay .rp-evalbar { grid-column: 1; grid-row: 1; margin: 0; }
+  #s-revplay #rpBoard { grid-column: 1; grid-row: 2 / 4; width: 100%; max-width: min(68vh, 560px); }
+  #s-revplay .rp-note { grid-column: 2; grid-row: 1; margin: 0; }
+  #s-revplay .moves {
+    grid-column: 2;
+    grid-row: 2;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    white-space: normal;
+    min-height: 180px;
+  }
+  #s-revplay .rp-ctrls { grid-column: 2; grid-row: 3; margin: 0; }
+
+  /* Bot & Coach selection grids */
+  #s-bot .hdr, #s-bot .bscroll, #s-bot .bbar {
+    max-width: 820px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #s-bot .bgrid {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 12px;
+  }
+  #s-bot .bbar { max-width: 560px; }
+
+  #s-coach .hdr, #s-coach .bscroll, #s-coach .bbar {
+    max-width: 820px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #s-coach .cgrid-coaches {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 14px;
+  }
+  #s-coach .bbar { max-width: 480px; }
+
+  /* Play vs Coach screen: 2-column split */
+  #s-vscoach {
+    display: grid;
+    grid-template-columns: minmax(300px, 460px) minmax(300px, 440px);
+    grid-template-rows: auto 1fr;
+    justify-content: center;
+    align-content: center;
+    gap: 12px 28px;
+    padding: 16px 28px;
+  }
+  #s-vscoach > .hdr {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-width: 928px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  #s-vscoach > .g:not(.hdr) { grid-column: 1; grid-row: 2; padding: 0; }
+  #s-vscoach > .vsc-panel {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+    border-radius: 18px;
+    max-height: 76vh;
+  }
+
+  /* Corak / Board & Piece themes: 2-column split */
+  #s-corak {
+    display: grid;
+    grid-template-columns: minmax(320px, 480px) minmax(280px, 420px);
+    grid-template-rows: auto auto 1fr;
+    justify-content: center;
+    gap: 12px 28px;
+    padding: 16px 28px;
+  }
+  #s-corak > .hdr {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-width: 928px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  #s-corak > .cvw { grid-column: 1; grid-row: 2 / 4; padding: 0; align-self: start; }
+  #s-corak > .ctabs { grid-column: 2; grid-row: 2; padding: 0; }
+  #s-corak > .lscroll { grid-column: 2; grid-row: 3; }
+
+  /* Center modal sheets on desktop */
+  #sheet { align-items: center; }
+  .sheet {
+    border-radius: 22px;
+    padding-bottom: 24px;
+  }
+  .sheet::before { display: none; }
+}
