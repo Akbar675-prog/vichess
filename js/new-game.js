@@ -1,4 +1,24 @@
 'use strict';
+var PVP_TIMES = [['Cepat', [600]], ['Kilat', [300, 180]], ['Peluru', [60, 30, 10]], ['Peluru super', [5]]];
+function timeName(v) { return !v ? 'Tanpa waktu' : v >= 60 ? v / 60 + ' menit' : v + ' detik'; }
+function savedTc(key, allowed) { var v = lsGet(key); return v !== null && v !== undefined && v !== '' && allowed.indexOf(+v) >= 0 ? +v : 600; }
+var botTc = savedTc('vichess.botTc', [0, 600]);
+var pvpTc = savedTc('vichess.pvpTc', [600, 300, 180, 60, 30, 10, 5]);
+function showTimes() {
+  $('timeBtn').querySelector('b').textContent = timeName(pvpTc);
+  $('bTime').querySelector('b').textContent = timeName(botTc);
+  $('timeMenu').innerHTML = PVP_TIMES.map(function (g) {
+    return '<p class="hint">' + g[0] + '</p><div class="seg">' + g[1].map(function (v) {
+      return '<button data-t="' + v + '"' + (pvpTc === v ? ' class="on"' : '') + '>' + timeName(v) + '</button>';
+    }).join('') + '</div>';
+  }).join('');
+}
+$('timeMenu').onclick = function (e) {
+  var x = e.target.closest('[data-t]'); if (!x) return;
+  pvpTc = +x.dataset.t; lsSet('vichess.pvpTc', String(pvpTc)); showTimes();
+  $('timeMenu').hidden = true; $('timeBtn').setAttribute('aria-expanded', 'false');
+};
+showTimes();
 $('ngBack').onclick = function () { show('home'); };
 $('timeBtn').onclick = function () {
   var open = $('timeBtn').getAttribute('aria-expanded') === 'true';
@@ -71,8 +91,14 @@ $('s-bot').addEventListener('click', function (e) {
   if (k) { botCol = k.dataset.c; renderBotScreen(); }
 });
 $('bTime').onclick = function () {
-  openSheet('<h3>Waktu</h3><div class="seg"><button class="on">Cepat<small>10 mnt</small></button></div><p class="hint" style="margin-top:14px">Pilihan waktu lain menyusul.</p><div class="btns"><button class="btn ghost" data-a="ok">Tutup</button></div>',
-    { bind: function (root) { root.querySelector('[data-a="ok"]').onclick = closeSheet; } });
+  var btn = function (v, t) { return '<button data-t="' + v + '"' + (botTc === v ? ' class="on"' : '') + '>' + t + '</button>'; };
+  openSheet('<h3>Waktu</h3><div class="seg">' + btn(0, 'Tanpa waktu') + btn(600, '10 menit') + '</div>', {
+    bind: function (root) {
+      root.querySelectorAll('[data-t]').forEach(function (x) {
+        x.onclick = function () { botTc = +x.dataset.t; lsSet('vichess.botTc', String(botTc)); showTimes(); closeSheet(); };
+      });
+    }
+  });
 };
 $('bPlay').onclick = function () {
   var b = botSel; if (!b) return;
