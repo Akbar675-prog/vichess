@@ -188,7 +188,7 @@ function runPremove() {
   applyMove(m);
 }
 $('board').addEventListener('pointerdown', function (e) {
-  if (!canAct()) return;
+  if (e.button > 0 || !canAct()) return; // klik kanan dipakai untuk panah (arrows.js)
   var b = e.target.closest ? e.target.closest('.sq') : null; if (!b) return;
   var s = +b.dataset.s;
   if (G.sel >= 0 && G.sel !== s && !myPieceAt(s)) { actSquare(s); return; }
