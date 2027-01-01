@@ -259,7 +259,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
   }
 
   /* karakter di review: diam, hanya mulut yang bergerak (tanpa animasi sapaan) */
-  var face = null, faceId = '', blinkTimer = 0;
+  var face = null, faceId = '', mood = [];
   function hush() {
     lipToken++;
     clearTimeout(lipTimer);
@@ -287,10 +287,9 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     })();
   }
   function reviewFace(coach) {
-    var img = $('crAv'), ok = coach.rive && CONFIG.rive.supported.indexOf(coach.id) >= 0 && window.rive && window.rive.Rive;
+    var img = $('crAv'), ok = coach.rive && CONFIG.rive.supported.indexOf(coach.id) >= 0;
     if (faceId === (ok ? coach.id : '')) return;
-    clearInterval(blinkTimer);
-    if (face) { try { face.cleanup(); } catch (e) {} face = null; }
+    if (face) { face.destroy(); face = null; }
     var old = $('crFace');
     if (old) old.remove();
     img.hidden = false;
@@ -301,23 +300,18 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     cv.width = cv.height = 392;
     box.appendChild(cv);
     img.parentNode.insertBefore(box, img);
-    var inst = new window.rive.Rive({
-      src: coachReviewRivUrl(coach), canvas: cv, autoplay: false,
-      onLoad: function () {
-        if (faceId !== coach.id || !box.parentNode) return;
+    fetch(coachReviewRivUrl(coach))
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(function (bytes) { return coachFace(cv, bytes); })
+      .then(function (f) {
+        if (!box.parentNode) { f.destroy(); return; }
         img.hidden = true; box.hidden = false;
-        inst.resizeDrawingSurfaceToCanvas();
-        face = inst;
-        /* diam bernapas dan berkedip; viseme diputar belakangan supaya menimpa mulut */
-        var names = inst.animationNames || [];
-        var idle = names.filter(function (n) { return /^idle(_loop)?$/i.test(n); })[0];
-        if (idle) inst.play(idle);
-        if (names.indexOf('blink') >= 0) blinkTimer = setInterval(function () { if (face === inst) inst.play('blink'); }, 4000);
-        showViseme(face, 'X');
+        face = { mixer: f.mix, destroy: f.destroy };
+        /* mood kosong di layar awal: cukup idle */
+        if (f.mix) f.mix.react(mood[0], mood[1]);
         if (activeVo && !activeVo.ended) talk($('crText').textContent);
-      },
-      onLoadError: function (e) { console.warn('[Lip] review', e); }
-    });
+      })
+      .catch(function (e) { console.warn('[Lip] review', e); if (box.parentNode) { box.remove(); faceId = ''; } });
   }
 
   function factsFor(g, ps, n, md) {
@@ -432,6 +426,10 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     if (cur) list.scrollLeft += cur.getBoundingClientRect().left - list.getBoundingClientRect().left - list.clientWidth / 2;
     hush();
     stopCoachGreeting();
+    if (mode === '') {
+      mood = facts ? [facts.cat, facts.player === 'me'] : [];
+      if (face && face.mixer) face.mixer.react(mood[0], mood[1]);
+    }
     if (clip) { if (!isMuted && mode === '') { playVoice(clip.src); talk(clip.text); } }
     else if (facts && !isMuted && VOICED.indexOf(coach.id) >= 0) speak(g, coach, text, key, facts);
   };
