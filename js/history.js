@@ -22,6 +22,7 @@ try { renderHistory(); } catch (e) {}
 }
 
 function saveHistoryAll(item) {
+if (item && item.shared) return; // ulasan orang lain tidak masuk riwayat sendiri
 if (!useServerHist()) { lsSet(HIST_KEY, JSON.stringify(HIST.slice(0, 60))); return; }
 if (item) VC.histSave(item).catch(function (e) { console.error('histSave', e); });
 }
@@ -41,6 +42,7 @@ function saveMatchRecord(res, reason, eloBefore, eloAfter, eloDelta) {
   var oppIsBot = G.mode === 'bot' || G.mode === 'rated';
   var item = {
     id: Date.now() + '_' + Math.floor(Math.random() * 10000),
+    sid: newSid(),
     ts: Date.now(),
     mode: G.mode,
     you: you,
@@ -125,4 +127,3 @@ $('histTabs').addEventListener('click', function (e) {
   try { renderHistory(); } catch (er) { console.error(er); }
 });
 $('histAllBtn').onclick = function () { histShowAll = !histShowAll; try { renderHistory(); } catch (er) { console.error(er); } };
-
