@@ -110,7 +110,7 @@ function renderMoves() {
     if (i % 2 === 0) html += '<span class="mn">' + (i / 2 + 1) + '.</span>';
     html += '<span class="mv' + (i === G.hist.length - 1 ? ' cur' : '') + '">' + esc(G.hist[i].san) + '</span>';
   }
-  var el = $('gMoves'); el.innerHTML = html; el.scrollLeft = el.scrollWidth;
+  var el = $('gMoves'); el.innerHTML = html; el.scrollLeft = el.scrollWidth; el.scrollTop = el.scrollHeight;
 }
 function renderStatus() {
   var el = $('gStatus'); el.className = 'status';
@@ -371,4 +371,3 @@ function pgnText(res) {
     '[White "' + G.names.w + '"]\n[Black "' + G.names.b + '"]\n' +
     '[Result "' + tag + '"]\n\n' + moveText() + ' ' + tag;
 }
-
