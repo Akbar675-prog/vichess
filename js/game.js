@@ -11,13 +11,16 @@ function startGame(o) {
   }
   var pos = fromFEN(START_FEN);
   if (G && G.timer) clearTimeout(G.timer);
+  /* detik; 0 = tanpa waktu */
+  var tc = o.mode === 'bot' ? botTc : o.mode === 'friend' || o.mode === 'online' ? pvpTc : 600;
+  var ms = (tc || 600) * 1000;
   G = {
-    mode: o.mode, lv: o.lv || null, you: you, pos: pos, legal: legalMoves(pos), hist: [], keys: [posKey(pos)],
-    clocks: { w: 600000, b: 600000 }, last: Date.now(), over: null, sel: -1, targets: [], thinking: false, promo: false,
+    tc: tc, mode: o.mode, lv: o.lv || null, you: you, pos: pos, legal: legalMoves(pos), hist: [], keys: [posKey(pos)],
+    clocks: { w: ms, b: ms }, last: Date.now(), over: null, sel: -1, targets: [], thinking: false, promo: false,
     token: 0, helps: 0, crowns: 0, timer: null, names: names, elos: elos, flip: o.mode !== 'friend' && you === 'b',
     pre: [], pend: -1, anim: null,
-    w60: { w: false, b: false },
-    w10: { w: false, b: false }
+    w60: { w: ms <= 60000, b: ms <= 60000 },
+    w10: { w: ms <= 10000, b: ms <= 10000 }
   };
   $('gKind').textContent = o.mode === 'online' ? 'Online · Dinilai' : o.mode === 'rated' ? 'Dinilai' : 'Tidak dinilai';
   $('acUndo').hidden = o.mode === 'rated' || o.mode === 'online';
@@ -28,6 +31,7 @@ function startGame(o) {
 }
 
 function fmtClock(ms) {
+  if (ms > 0 && ms < 10000) return (Math.ceil(ms / 100) / 10).toFixed(1);
   var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), r = s % 60;
   return m + ':' + (r < 10 ? '0' : '') + r;
 }
@@ -36,8 +40,8 @@ function renderClocks() {
   var top = G.flip ? 'w' : 'b', bot = G.flip ? 'b' : 'w';
   [['tClock', top], ['bClock', bot]].forEach(function (p) {
     var el = $(p[0]), c = p[1];
-    el.textContent = fmtClock(G.clocks[c]);
-    el.className = 'clock' + (!G.over && G.pos.turn === c ? ' on' : '') + (G.clocks[c] < 30000 ? ' low' : '');
+    el.textContent = G.tc ? fmtClock(G.clocks[c]) : '∞';
+    el.className = 'clock' + (!G.over && G.pos.turn === c ? ' on' : '') + (G.tc && G.clocks[c] < Math.min(30000, G.tc * 200) ? ' low' : '');
     if (el.parentNode) el.parentNode.classList.toggle('turn', !G.over && G.pos.turn === c);
   });
 }
@@ -283,7 +287,7 @@ function scheduleBot() {
 }
 
 setInterval(function () {
-  if (!G || G.over || $('s-game').hidden) return;
+  if (!G || G.over || !G.tc || $('s-game').hidden) return;
   var now = Date.now(), dt = now - G.last; G.last = now;
   var turn = G.pos.turn;
   var left = Math.max(0, G.clocks[turn] - dt);
@@ -304,7 +308,7 @@ setInterval(function () {
     if (G.mode === 'online') { if (!G.toSent) { G.toSent = true; VC.pvpAct(G.mid, 'timeout').catch(function () { G.toSent = false; }); } return; }
     finishGame(turn === 'w' ? 'b' : 'w', 'waktu');
   }
-}, 200);
+}, 100);
 
 $('acUndo').onclick = function () {
   if (!G || G.over || G.mode === 'rated' || G.mode === 'online') return;
