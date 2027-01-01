@@ -259,7 +259,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
   }
 
   /* karakter di review: diam, hanya mulut yang bergerak (tanpa animasi sapaan) */
-  var face = null, faceId = '';
+  var face = null, faceId = '', blinkTimer = 0;
   function hush() {
     lipToken++;
     clearTimeout(lipTimer);
@@ -271,7 +271,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     var seq = textToVisemes(spoken(text)), words = seq.filter(function (x) { return x.v !== 'X'; });
     var token = ++lipToken, shown = 'X', changed = 0;
     lipPrev = null; lipFake = null;
-    lipReuse = (inst.animationNames || []).filter(function (n) { return /mouth|talk|speak|lip|mimic|speech/i.test(n) && !/^visemes_/.test(n); });
+    lipReuse = (inst.animationNames || []).filter(function (n) { return /mouth|talk|speak|lip|mimic|speech/i.test(n) && !/^viseme/i.test(n); });
     (function step() {
       if (token !== lipToken || face !== inst) return;
       if (a !== activeVo || a.ended || $('s-revplay').hidden) { showViseme(inst, 'X'); return; }
@@ -289,6 +289,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
   function reviewFace(coach) {
     var img = $('crAv'), ok = coach.rive && CONFIG.rive.supported.indexOf(coach.id) >= 0 && window.rive && window.rive.Rive;
     if (faceId === (ok ? coach.id : '')) return;
+    clearInterval(blinkTimer);
     if (face) { try { face.cleanup(); } catch (e) {} face = null; }
     var old = $('crFace');
     if (old) old.remove();
@@ -301,12 +302,17 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     box.appendChild(cv);
     img.parentNode.insertBefore(box, img);
     var inst = new window.rive.Rive({
-      src: coachRivUrl(coach), canvas: cv, autoplay: false,
+      src: coachReviewRivUrl(coach), canvas: cv, autoplay: false,
       onLoad: function () {
         if (faceId !== coach.id || !box.parentNode) return;
         img.hidden = true; box.hidden = false;
         inst.resizeDrawingSurfaceToCanvas();
         face = inst;
+        /* diam bernapas dan berkedip; viseme diputar belakangan supaya menimpa mulut */
+        var names = inst.animationNames || [];
+        var idle = names.filter(function (n) { return /^idle(_loop)?$/i.test(n); })[0];
+        if (idle) inst.play(idle);
+        if (names.indexOf('blink') >= 0) blinkTimer = setInterval(function () { if (face === inst) inst.play('blink'); }, 4000);
         showViseme(face, 'X');
         if (activeVo && !activeVo.ended) talk($('crText').textContent);
       },
