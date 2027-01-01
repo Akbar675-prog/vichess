@@ -37,7 +37,7 @@
   function showList() {
     open(); ev = null;
     view.innerHTML = head('Semua acara') + '<div>' + events.map(function (e) { return row(e) + '<br>'; }).join('') + '</div>';
-    view.querySelector('[data-a="back"]').onclick = close; bind(view);
+    view.querySelector('[data-a="back"]').onclick = close; bind(view); updateMuteIcons();
   }
   function watch(id) {
     open(); ev = { id: id }; ply = 0; heard = null; lastEval = { pct: 50, txt: '' };
