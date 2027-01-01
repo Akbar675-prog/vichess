@@ -304,5 +304,779 @@
   "category": "brilliant",
   "text": "No way you just found that! Unbelievable!",
   "path": "sounds/coaches/Hikaru/e4600d260c25.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "great",
+  "text": "Ooh, that's juicy! Great move!",
+  "path": "sounds/coaches/Hikaru/b76381978d0f.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "great",
+  "text": "Yes, yes, very strong! I love it!",
+  "path": "sounds/coaches/Hikaru/d8ef278c95ec.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "great",
+  "text": "That's a really big move right there!",
+  "path": "sounds/coaches/Hikaru/ede899a9694c.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "best",
+  "text": "Yep, that's the one. Easy.",
+  "path": "sounds/coaches/Hikaru/7c63f96ed7ee.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "best",
+  "text": "Boom! Best move on the board.",
+  "path": "sounds/coaches/Hikaru/b4fb3453e62d.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "best",
+  "text": "Correct! You're cooking now.",
+  "path": "sounds/coaches/Hikaru/32dd22912223.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "excellent",
+  "text": "Super clean. Really nice.",
+  "path": "sounds/coaches/Hikaru/e8161a6900da.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "excellent",
+  "text": "Oh, that's very good. Keep rolling!",
+  "path": "sounds/coaches/Hikaru/2866c1dd6c64.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "excellent",
+  "text": "Excellent stuff, no complaints here.",
+  "path": "sounds/coaches/Hikaru/daa9300c05e1.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "good",
+  "text": "Yeah, that's fine. Totally fine.",
+  "path": "sounds/coaches/Hikaru/2863f4295a94.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "good",
+  "text": "Okay, decent. We keep going.",
+  "path": "sounds/coaches/Hikaru/664589f419ba.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "good",
+  "text": "Not bad at all. Solid choice.",
+  "path": "sounds/coaches/Hikaru/c0b94c3d9b07.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "book",
+  "text": "Theory, theory, theory. We know this one.",
+  "path": "sounds/coaches/Hikaru/6720a87e43e2.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "book",
+  "text": "Classic opening stuff. Nothing crazy yet.",
+  "path": "sounds/coaches/Hikaru/9e5b86deddfe.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "book",
+  "text": "Yep, that's book. Moving on!",
+  "path": "sounds/coaches/Hikaru/0caa50772fb6.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "inaccuracy",
+  "text": "Ehh, I'm not sure about that one.",
+  "path": "sounds/coaches/Hikaru/1a4478ba0cbc.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "inaccuracy",
+  "text": "Okay, that's a little bit sloppy.",
+  "path": "sounds/coaches/Hikaru/4ea1ef59a9d7.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "inaccuracy",
+  "text": "Not the best, not the worst. Careful now.",
+  "path": "sounds/coaches/Hikaru/dbe89b496112.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "mistake",
+  "text": "Oh, no, no. That's not it.",
+  "path": "sounds/coaches/Hikaru/399a00281a7d.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "mistake",
+  "text": "Yikes, that's a mistake right there.",
+  "path": "sounds/coaches/Hikaru/6125c35531e1.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "mistake",
+  "text": "Hmm, you're gonna want that one back.",
+  "path": "sounds/coaches/Hikaru/1676acbcc3a7.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "miss",
+  "text": "Oh, you missed it! It was right there!",
+  "path": "sounds/coaches/Hikaru/0ac6d93ff43d.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "miss",
+  "text": "Noo, there was something huge!",
+  "path": "sounds/coaches/Hikaru/af6397059ad2.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "miss",
+  "text": "That was your chance, and it's gone!",
+  "path": "sounds/coaches/Hikaru/1791908abcac.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "blunder",
+  "text": "Oh my! What just happened?!",
+  "path": "sounds/coaches/Hikaru/7dfdea6bdd5c.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "blunder",
+  "text": "That is a disaster! Total blunder!",
+  "path": "sounds/coaches/Hikaru/7f6e172db554.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "blunder",
+  "text": "No, no, no! Check before you click!",
+  "path": "sounds/coaches/Hikaru/c3806415b5a1.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "tricky",
+  "text": "Ooh, tricky, tricky! I see what you did!",
+  "path": "sounds/coaches/Hikaru/9c5825cebe30.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "tricky",
+  "text": "That's a sneaky one! Will they fall for it?",
+  "path": "sounds/coaches/Hikaru/4dec2ed8b9df.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "tricky",
+  "text": "Spicy! Very spicy move!",
+  "path": "sounds/coaches/Hikaru/c6ed11a42903.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "win",
+  "text": "Let's go! You actually won!",
+  "path": "sounds/coaches/Hikaru/479633b0b874.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "win",
+  "text": "What a game! Huge win!",
+  "path": "sounds/coaches/Hikaru/a87eb3cb07e1.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "win",
+  "text": "Alright, you got me. Well played!",
+  "path": "sounds/coaches/Hikaru/d7a1ef9c373e.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "lose",
+  "text": "Good game! Run it back?",
+  "path": "sounds/coaches/Hikaru/45d8162cb60c.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "lose",
+  "text": "Tough one. Let's check the replay!",
+  "path": "sounds/coaches/Hikaru/1d1d5d7ee37e.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "lose",
+  "text": "Unlucky! You'll get the next one.",
+  "path": "sounds/coaches/Hikaru/9d3f647c2cc1.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "draw",
+  "text": "A draw! Well, that happened.",
+  "path": "sounds/coaches/Hikaru/f1fb39cb30af.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "draw",
+  "text": "Split point. Not the worst!",
+  "path": "sounds/coaches/Hikaru/0553344b68df.mp3"
+ },
+ {
+  "coach": "hikaru",
+  "category": "draw",
+  "text": "Nobody wins, nobody loses. Rematch?",
+  "path": "sounds/coaches/Hikaru/291880ced1f3.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "greet",
+  "text": "Meow. You have returned. How brave.",
+  "path": "sounds/coaches/Mittens/122680d26010.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "greet",
+  "text": "Sit down. The board has been waiting for you.",
+  "path": "sounds/coaches/Mittens/94321492f4be.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "greet",
+  "text": "Hello, little one. Shall we begin?",
+  "path": "sounds/coaches/Mittens/fd1700e84a8e.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "brilliant",
+  "text": "What is this? A brilliant move? From you?",
+  "path": "sounds/coaches/Mittens/c45686fe71fb.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "brilliant",
+  "text": "Impressive. I will remember this.",
+  "path": "sounds/coaches/Mittens/782ee69cf811.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "brilliant",
+  "text": "Hiss! You have surprised me.",
+  "path": "sounds/coaches/Mittens/602d840673bb.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "great",
+  "text": "Hmm. You are more clever than you look.",
+  "path": "sounds/coaches/Mittens/bf2bb0a11558.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "great",
+  "text": "A strong move. I am watching closely.",
+  "path": "sounds/coaches/Mittens/e36660f37e0b.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "great",
+  "text": "Purr. Not bad, human.",
+  "path": "sounds/coaches/Mittens/276eac852af2.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "best",
+  "text": "Correct. Did someone teach you that?",
+  "path": "sounds/coaches/Mittens/74f0d3f1ade9.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "best",
+  "text": "The best move. How suspicious.",
+  "path": "sounds/coaches/Mittens/ab2c6ce54fad.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "best",
+  "text": "Yes. Even I would play it.",
+  "path": "sounds/coaches/Mittens/f4d6b84458df.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "excellent",
+  "text": "Very neat. Like a freshly groomed paw.",
+  "path": "sounds/coaches/Mittens/cf07654c4f7f.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "excellent",
+  "text": "Excellent. Do not let it go to your head.",
+  "path": "sounds/coaches/Mittens/65a50ee1d0eb.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "excellent",
+  "text": "Smooth. I approve, for now.",
+  "path": "sounds/coaches/Mittens/c49226b44278.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "good",
+  "text": "Acceptable.",
+  "path": "sounds/coaches/Mittens/8fa04bf8d6a7.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "good",
+  "text": "A decent move. I can be patient.",
+  "path": "sounds/coaches/Mittens/e0288b2959ad.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "good",
+  "text": "It will do. Meow.",
+  "path": "sounds/coaches/Mittens/ce9b0d06afdc.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "book",
+  "text": "You memorized that. I can tell.",
+  "path": "sounds/coaches/Mittens/896fa46777fa.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "book",
+  "text": "Theory cannot protect you forever.",
+  "path": "sounds/coaches/Mittens/b21573c035b5.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "book",
+  "text": "A familiar move. How cozy.",
+  "path": "sounds/coaches/Mittens/aa61ba665b0f.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "inaccuracy",
+  "text": "A tiny crack. I noticed it.",
+  "path": "sounds/coaches/Mittens/7b0f77046330.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "inaccuracy",
+  "text": "Careless. Just a little.",
+  "path": "sounds/coaches/Mittens/b7b38bb5a376.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "inaccuracy",
+  "text": "Your whiskers are trembling, aren't they?",
+  "path": "sounds/coaches/Mittens/e757614c0ff2.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "mistake",
+  "text": "Oh dear. That was a mistake.",
+  "path": "sounds/coaches/Mittens/40dd6520f4d2.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "mistake",
+  "text": "I will be taking advantage of that.",
+  "path": "sounds/coaches/Mittens/5e027d1c110c.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "mistake",
+  "text": "You slipped. Cats rarely do.",
+  "path": "sounds/coaches/Mittens/6497bf921bca.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "miss",
+  "text": "It was right in front of you. Poor thing.",
+  "path": "sounds/coaches/Mittens/f802f6fdb150.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "miss",
+  "text": "You let the little mouse escape.",
+  "path": "sounds/coaches/Mittens/5b819340be8e.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "miss",
+  "text": "Such a chance. Gone forever.",
+  "path": "sounds/coaches/Mittens/cb18895e208d.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "blunder",
+  "text": "Meow ha ha. Wonderful. For me.",
+  "path": "sounds/coaches/Mittens/2ee4340aa1a3.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "blunder",
+  "text": "That was the beginning of the end.",
+  "path": "sounds/coaches/Mittens/e2108a475f3b.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "blunder",
+  "text": "Like a glass off the table. Crash.",
+  "path": "sounds/coaches/Mittens/7ec022cd26c1.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "tricky",
+  "text": "A trick? Tricking is my job.",
+  "path": "sounds/coaches/Mittens/4d0ce063fe74.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "tricky",
+  "text": "Sneaky. I almost like you.",
+  "path": "sounds/coaches/Mittens/33fe91c7e5dd.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "tricky",
+  "text": "Are you setting a trap for a cat?",
+  "path": "sounds/coaches/Mittens/bafa09c61f8c.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "win",
+  "text": "You won. This changes nothing.",
+  "path": "sounds/coaches/Mittens/6147103a4623.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "win",
+  "text": "Enjoy your victory. I have nine lives.",
+  "path": "sounds/coaches/Mittens/09c2407ba814.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "win",
+  "text": "Hmph. Well played. Do not tell anyone.",
+  "path": "sounds/coaches/Mittens/8b638e1a3b4d.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "lose",
+  "text": "As expected. Come closer and learn.",
+  "path": "sounds/coaches/Mittens/2d69d6f9628f.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "lose",
+  "text": "The cat wins again. Meow.",
+  "path": "sounds/coaches/Mittens/d8fa834daae6.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "lose",
+  "text": "Do not be sad. Be prepared.",
+  "path": "sounds/coaches/Mittens/0dd56e90ed5e.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "draw",
+  "text": "A draw. We are not finished.",
+  "path": "sounds/coaches/Mittens/6f9cf466f59a.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "draw",
+  "text": "Neither of us falls. Yet.",
+  "path": "sounds/coaches/Mittens/4ae6cf6cfc6d.mp3"
+ },
+ {
+  "coach": "mittens",
+  "category": "draw",
+  "text": "Interesting. You survived.",
+  "path": "sounds/coaches/Mittens/34ac67576ebd.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "greet",
+  "text": "Hello, hello! Let's play some chess!",
+  "path": "sounds/coaches/Levy/5c6f97f2856d.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "greet",
+  "text": "Welcome back! Big game today, I can feel it.",
+  "path": "sounds/coaches/Levy/c8f7a0b4067a.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "greet",
+  "text": "Alright, my friend, show me something special!",
+  "path": "sounds/coaches/Levy/8236ab89ba46.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "brilliant",
+  "text": "Stop it. Stop it right now! That's brilliant!",
+  "path": "sounds/coaches/Levy/661f89e7675f.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "brilliant",
+  "text": "Are you kidding me?! What a move!",
+  "path": "sounds/coaches/Levy/1ad8b4b1421f.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "brilliant",
+  "text": "Ladies and gentlemen, a masterpiece!",
+  "path": "sounds/coaches/Levy/8d14cc002e76.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "great",
+  "text": "Oh, that's gorgeous! Great move!",
+  "path": "sounds/coaches/Levy/35ea58fab32d.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "great",
+  "text": "Now we're talking! Fantastic!",
+  "path": "sounds/coaches/Levy/ba3c48bb225f.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "great",
+  "text": "Look at you! That is very strong.",
+  "path": "sounds/coaches/Levy/fe99ff73d0cc.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "best",
+  "text": "That's the best move. Textbook!",
+  "path": "sounds/coaches/Levy/7245658a213b.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "best",
+  "text": "Perfect. Chef's kiss.",
+  "path": "sounds/coaches/Levy/4c2ba27a0562.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "best",
+  "text": "Yes! Exactly what I wanted to see.",
+  "path": "sounds/coaches/Levy/81168d2ad5b2.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "excellent",
+  "text": "Excellent! You're on a roll.",
+  "path": "sounds/coaches/Levy/e63e82e5b5d9.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "excellent",
+  "text": "Really, really good stuff.",
+  "path": "sounds/coaches/Levy/74993af7aaab.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "excellent",
+  "text": "Clean, calm, and excellent.",
+  "path": "sounds/coaches/Levy/bddc5bd7431e.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "good",
+  "text": "Good move. No drama here.",
+  "path": "sounds/coaches/Levy/2007fd1790e0.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "good",
+  "text": "That works. I'm happy with it.",
+  "path": "sounds/coaches/Levy/21f01c3bd76b.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "good",
+  "text": "Nice and reasonable. We continue.",
+  "path": "sounds/coaches/Levy/ec563bffc4c8.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "book",
+  "text": "Opening theory! Somebody studied!",
+  "path": "sounds/coaches/Levy/b6b44189a5bb.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "book",
+  "text": "That's a book move. Very professional.",
+  "path": "sounds/coaches/Levy/63f11e7eeca9.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "book",
+  "text": "The classics never get old.",
+  "path": "sounds/coaches/Levy/f245beecd862.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "inaccuracy",
+  "text": "Ehh. A little suspicious, my friend.",
+  "path": "sounds/coaches/Levy/d3b3a4f12f24.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "inaccuracy",
+  "text": "Not terrible, but not great either.",
+  "path": "sounds/coaches/Levy/5eecfd0b82d0.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "inaccuracy",
+  "text": "You're drifting. Stay focused!",
+  "path": "sounds/coaches/Levy/e1c0e0bfd79a.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "mistake",
+  "text": "Oh no, why would you do that?",
+  "path": "sounds/coaches/Levy/84a886bf126a.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "mistake",
+  "text": "That's a mistake, and it's a big deal.",
+  "path": "sounds/coaches/Levy/46aa2b94d2f5.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "mistake",
+  "text": "My friend. Please. Think!",
+  "path": "sounds/coaches/Levy/b5320c1cfaa0.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "miss",
+  "text": "You missed it! You missed the whole thing!",
+  "path": "sounds/coaches/Levy/732b3545ced3.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "miss",
+  "text": "It was winning! It was right there!",
+  "path": "sounds/coaches/Levy/047eb3227669.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "miss",
+  "text": "Oh, that one is painful to watch.",
+  "path": "sounds/coaches/Levy/f3ee2512616a.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "blunder",
+  "text": "Oh no! Oh no, no, no! Blunder!",
+  "path": "sounds/coaches/Levy/c59c6d4acbc9.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "blunder",
+  "text": "What are you doing?! That's a disaster!",
+  "path": "sounds/coaches/Levy/8c813a19caf3.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "blunder",
+  "text": "I need a moment. That was rough.",
+  "path": "sounds/coaches/Levy/bf8243e3a936.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "tricky",
+  "text": "Ooh, is that a trick?! I love it!",
+  "path": "sounds/coaches/Levy/5aa9aa66da03.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "tricky",
+  "text": "Very sneaky! Very, very sneaky!",
+  "path": "sounds/coaches/Levy/b1ec3f8f4526.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "tricky",
+  "text": "Don't fall for it! Or did they already?",
+  "path": "sounds/coaches/Levy/a7573423b7c2.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "win",
+  "text": "You did it! What a performance!",
+  "path": "sounds/coaches/Levy/82c311d21ba5.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "win",
+  "text": "Victory! I'm so proud of you!",
+  "path": "sounds/coaches/Levy/2ec033d8669b.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "win",
+  "text": "Fantastic game! Let's go over it.",
+  "path": "sounds/coaches/Levy/30ac2ec8dc5b.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "lose",
+  "text": "It's okay! Every loss is a lesson.",
+  "path": "sounds/coaches/Levy/72c3f2b080d6.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "lose",
+  "text": "Tough game. Head up, we review.",
+  "path": "sounds/coaches/Levy/a07e4253602d.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "lose",
+  "text": "You fought hard. Next one is yours.",
+  "path": "sounds/coaches/Levy/2e719f7de874.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "draw",
+  "text": "A draw! The drama! The suspense!",
+  "path": "sounds/coaches/Levy/287bc5034c36.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "draw",
+  "text": "Half and half. I'll take it.",
+  "path": "sounds/coaches/Levy/d824cf32ea45.mp3"
+ },
+ {
+  "coach": "levy",
+  "category": "draw",
+  "text": "So close. Let's see what was missed.",
+  "path": "sounds/coaches/Levy/961d81acca8c.mp3"
  }
 ]
