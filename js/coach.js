@@ -133,9 +133,9 @@ function fakeMouthHide() { if (lipFake) lipFake.classList.remove('open'); }
 function showViseme(inst, v) {
   if (!inst) return;
   var names = inst.animationNames || [];
-  var name = 'visemes_' + v;
+  var name = visemeName(names, v);
 
-  if (names.indexOf(name) >= 0) {
+  if (name) {
     fakeMouthHide();
     try {
       if (lipPrev && lipPrev !== name) inst.stop(lipPrev);
@@ -166,9 +166,9 @@ function runLipSync(coach, inst, container) {
   if (!LIPSYNC_ENABLED || !coach.msPerSound || !coach.say) return;
   var names = inst.animationNames || [];
   lipReuse = names.filter(function (n) {
-    return /mouth|talk|speak|lip|mimic|speech/i.test(n) && !/^visemes_/.test(n);
+    return /mouth|talk|speak|lip|mimic|speech/i.test(n) && !/^viseme/i.test(n);
   });
-  var haveViseme = VISEMES.some(function (v) { return names.indexOf('visemes_' + v) >= 0; });
+  var haveViseme = VISEMES.some(function (v) { return !!visemeName(names, v); });
   if (!haveViseme && !lipReuse.length) {
     lipFake = document.createElement('div');
     lipFake.className = 'fakemouth';
@@ -280,6 +280,14 @@ function coachById(id) { return COACHES.filter(function (c) { return c.id === id
 function coachImgUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesAvatars + encodeURIComponent(c.file); }
 function coachIconUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesIcons + encodeURIComponent(c.file); }
 function coachRivUrl(c) { return CONFIG.baseUrl + CONFIG.paths.coachesGreetings + 'coach_' + c.id.toLowerCase() + '_greeting.riv'; }
+
+/* rig lengkap untuk layar ulasan */
+function coachReviewRivUrl(c) { return CONFIG.baseUrl + '/coaches_rive/coach_' + c.id.toLowerCase() + '.riv'; }
+/* nama di tiap file beda: visemes_A, viseme_X, visemeA */
+function visemeName(names, v) {
+  var re = new RegExp('^visemes?_?' + v + '$', 'i');
+  return names.filter(function (n) { return re.test(n); })[0];
+}
 
 function syncCoachUI() {
   var c = coachById(coachSelId);
