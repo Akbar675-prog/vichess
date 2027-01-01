@@ -42,8 +42,7 @@ $('emailForm').addEventListener('submit', function (e) {
     return VC.getProfile().then(function (p) {
       guest = false; profile = p; $('inPass').value = ''; resetSession();
       if (isSignup) { loadCoach(); loadHistory(); openCoachScreen('home'); }
-      else enterHome();
+      else { enterHome(); openPendingReview(); }
     });
   }).catch(function (ex) { err.textContent = VC.errText(ex); }).then(function () { btn.disabled = false; });
 });
-
