@@ -342,12 +342,16 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     var ps = revPositions(g), max = ps.length - 1;
     rpIdx = Math.max(0, Math.min(max, rpIdx));
     var id = g.id + ':' + rpIdx;
+    // layar baru dibuka atau pindah langkah: percobaan dibuang
+    if ($('s-revplay').hidden || id !== triAt) { tri = []; sel = -1; triAt = id; }
+    $('crWhy').disabled = !!tri.length;
+    if (tri.length) { renderTry(g, ps, id); return; }
     var fresh = seen.indexOf(id + ':') !== 0;
     if (fresh) mode = '';
     var key = seen = id + ':' + mode;
 
     var flip = g.you === 'b', st = rpIdx ? g.review.steps[rpIdx - 1] : null, next = g.review.steps[rpIdx];
-    var view = ps[rpIdx], shown = null, ci = null, arr = '', title = 'Siap diulas?', text = 'Tekan Selanjutnya, kita bahas langkah demi langkah.', facts = '';
+    var view = ps[rpIdx], shown = null, ci = null, arr = '', title = 'Siap diulas?', text = 'Tekan Selanjutnya, kita bahas langkah demi langkah. Bidaknya juga bisa kamu gerakkan untuk coba langkah lain.', facts = '';
 
     if (st) {
       var prev = ps[rpIdx - 1], u = g.moves[rpIdx - 1].uci;
@@ -378,23 +382,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
       facts = factsFor(g, ps, rpIdx, mode);
     }
 
-    var h = '', row, col, x, y, s, cls, badge;
-    for (row = 0; row < 8; row++) for (col = 0; col < 8; col++) {
-      x = flip ? 7 - col : col; y = flip ? 7 - row : row; s = y * 8 + x;
-      cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l'); badge = '';
-      if (shown && (s === shown.from || s === shown.to)) cls += ' lm';
-      if (shown && s === shown.to) {
-        cls += ' hasb';
-        badge = '<span class="bdg' + (col === 7 ? ' lf' : '') + (row === 0 ? ' tp' : '') + '" style="background:' + ci[2] + '">' + ci[3] + '</span>';
-      }
-      h += '<div class="' + cls + '">' +
-        (col === 0 ? '<span class="co r">' + (8 - y) + '</span>' : '') +
-        (row === 7 ? '<span class="co f">' + FILES[x] + '</span>' : '') +
-        (view.board[s] ? pcSvg(view.board[s]) : '') + badge + '</div>';
-    }
-    $('rpBoard').innerHTML = h + '<svg class="cr-arr" viewBox="0 0 8 8">' + arr + '</svg>';
-    applyLook();
-    applyBoardImg($('rpBoard'), pick(BOARDS, S.board), flip);
+    paintBoard(view, flip, shown, ci, arr);
 
     var ev = g.review.evals[rpIdx] || 0, coach = coachById(coachSelId);
     var evt = Math.abs(ev) > 29000 ? 'Mat' : (ev > 0 ? '+' : '') + (ev / 100).toFixed(2);
@@ -412,9 +400,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     if (clip) text = clip.text;
     $('crSay').innerHTML = '<div class="cr-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
       '<span>' + esc(title) + '</span><em>' + evt + '</em></div><p id="crText">' + esc(text) + '</p>';
-    var bar = $('crEval').style;
-    bar.height = Math.max(2, Math.min(98, winProb(ev))) + '%';
-    bar.top = flip ? '0' : 'auto'; bar.bottom = flip ? 'auto' : '0';
+    paintEval(ev, flip);
     $('rpSub').textContent = rpIdx + ' / ' + max;
     $('rpNext').textContent = rpIdx === max ? 'Selesai' : 'Selanjutnya';
     $('crWhy').classList.toggle('on', mode === 'why');
@@ -443,17 +429,184 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     else if (facts && !isMuted && VOICED.indexOf(coach.id) >= 0) speak(g, coach, text, key, facts);
   };
 
-  function go(i) { rpIdx = i; renderRevPlay(); }
+  /* ---- coba langkah sendiri di papan ulasan: tap atau seret, mouse maupun layar sentuh ---- */
+  var tri = [], triAt = '', sel = -1, grab = null, tried = {}, asked = {}, cue = '', aim = -1, board = $('rpBoard'), view = null;
+
+  function paintBoard(pos, flip, shown, ci, arr) {
+    var h = '', row, col, x, y, s, cls, badge, p, targets = {}, own = {};
+    view = pos;
+    legalMoves(pos).forEach(function (m) {
+      own[m.from] = 1;
+      if (m.from === sel) targets[m.to] = m.cap ? ' t hp' : ' t';
+    });
+    for (row = 0; row < 8; row++) for (col = 0; col < 8; col++) {
+      x = flip ? 7 - col : col; y = flip ? 7 - row : row; s = y * 8 + x; p = pos.board[s];
+      cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l') + (own[s] ? ' mv' : '') + (s === sel ? ' sel' : '') + (targets[s] || ''); badge = '';
+      if (shown && (s === shown.from || s === shown.to)) cls += ' lm';
+      if (shown && ci && s === shown.to) {
+        cls += ' hasb';
+        badge = '<span class="bdg' + (col === 7 ? ' lf' : '') + (row === 0 ? ' tp' : '') + '" style="background:' + ci[2] + '">' + ci[3] + '</span>';
+      }
+      h += '<div class="' + cls + '" data-s="' + s + '">' +
+        (col === 0 ? '<span class="co r">' + (8 - y) + '</span>' : '') +
+        (row === 7 ? '<span class="co f">' + FILES[x] + '</span>' : '') +
+        (p ? pcSvg(p) : '') + badge + '</div>';
+    }
+    board.innerHTML = h + '<svg class="cr-arr" viewBox="0 0 8 8">' + arr + '</svg>';
+    applyLook();
+    applyBoardImg(board, pick(BOARDS, S.board), flip);
+  }
+  function paintEval(cp, flip) {
+    var bar = $('crEval').style;
+    bar.height = Math.max(2, Math.min(98, winProb(cp))) + '%';
+    bar.top = flip ? '0' : 'auto'; bar.bottom = flip ? 'auto' : '0';
+  }
+  function byUci(pos, u) { return legalMoves(pos).filter(function (m) { return uciOf(m) === u; })[0]; }
+  /* nilai satu posisi percobaan dengan Stockfish, cadangannya mesin lokal */
+  function evaluate(key, pos, list) {
+    if (tried[key] || asked[key]) return;
+    if (!legalMoves(pos).length) { tried[key] = { cp: inCheck(pos) ? -30000 : 0, best: '' }; return; }
+    asked[key] = true;
+    (SF.state === 'ready' && SF.w ? Promise.resolve() : sfLoad()).then(function () { return sfEval(list, 400); })
+      .catch(function () { return localEval(pos); })
+      .then(function (r) {
+        tried[key] = r; delete asked[key];
+        if (tri.length && !$('s-revplay').hidden) renderRevPlay();
+      });
+  }
+  function renderTry(g, ps, id) {
+    var flip = g.you === 'b', pos = [ps[rpIdx]], moves = [], sans = [], text = '';
+    var uci = g.moves.slice(0, rpIdx).map(function (x) { return x.uci; });
+    tri.forEach(function (u, i) {
+      var from = pos[i], L = legalMoves(from), m = L.filter(function (x) { return uciOf(x) === u; })[0], ply = rpIdx + i;
+      moves.push(m); sans.push(toSAN(from, m, L));
+      text += (ply % 2 ? (i ? '' : ((ply + 1) / 2) + '... ') : (ply / 2 + 1) + '. ') + sans[i] + ' ';
+      pos.push(makeMove(from, m));
+    });
+    var n = tri.length, last = moves[n - 1], now = pos[n], prev = pos[n - 1];
+    var k0 = uci.concat(tri.slice(0, n - 1)).join(' '), k1 = uci.concat(tri).join(' ');
+    evaluate(k0, prev, uci.concat(tri.slice(0, n - 1)));
+    evaluate(k1, now, uci.concat(tri));
+    var before = tried[k0], after = tried[k1], over = !legalMoves(now).length;
+    var j = before && after ? judgeMove(last, now, rpIdx + n - 1, before, after, 0) : null;
+    var ci = j && CAT_INFO.filter(function (c) { return c[0] === j.cat; })[0];
+    var bad = !!j && ['inaccuracy', 'mistake', 'miss', 'blunder'].indexOf(j.cat) >= 0;
+    var cp = after ? (now.turn === 'w' ? after.cp : -after.cp) : null;
+    if (over) cp = inCheck(now) ? (now.turn === 'w' ? -30000 : 30000) : 0;
+
+    var line = 'Coba: ' + text.trim() + '.', arr = '';
+    if (over) line += inCheck(now) ? ' Skakmat!' : ' Pat, remis.';
+    if (bad) { var bm = byUci(prev, before.best); if (bm) line += ' Lebih baik ' + toSAN(prev, bm, legalMoves(prev)) + '.'; }
+    if (after && !over && (bad || mode === 'best')) {
+      var rm = byUci(now, after.best);
+      if (rm) { arr = arrow(rm, bad ? '#e0493e' : '#2f86e0', flip); line += ' Balasan terkuat: ' + toSAN(now, rm, legalMoves(now)) + '.'; }
+    }
+    if (!after && !over) line += ' Menghitung…';
+
+    seen = id + ':try'; // teks pelatih yang masih dimuat jangan menimpa
+    hush(); stopCoachGreeting();
+    if (activeVo) activeVo.pause();
+    paintBoard(now, flip, last, ci, arr);
+    if (ci && cue === k1) { cue = ''; if (j.cat === 'blunder' || j.cat === 'brilliant') playSfx(j.cat); }
+    var evt = cp === null ? '…' : Math.abs(cp) > 29000 ? 'Mat' : (cp > 0 ? '+' : '') + (cp / 100).toFixed(2);
+    $('crSay').innerHTML = '<div class="cr-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
+      '<span>' + esc(sans[n - 1] + (ci ? ': ' + ci[1] : '')) + '</span><em>' + evt + '</em></div><p id="crText">' + esc(line) + '</p>';
+    if (cp !== null) paintEval(cp, flip);
+    $('rpSub').textContent = 'Coba langkah';
+    $('rpNext').textContent = 'Ke Partai Asli';
+    $('crBest').classList.toggle('on', mode === 'best');
+    $('crWhy').classList.remove('on');
+  }
+
+  function push(m) {
+    var g = curReviewGame, L = legalMoves(view), san = toSAN(view, m, L), white = view.turn === 'w';
+    sel = -1; mode = '';
+    if (!tri.length && g.moves[rpIdx] && g.moves[rpIdx].uci === uciOf(m)) rpIdx++; // sama dengan langkah asli: ikut partai
+    else {
+      tri.push(uciOf(m));
+      cue = g.moves.slice(0, rpIdx).map(function (x) { return x.uci; }).concat(tri).join(' ');
+    }
+    renderRevPlay();
+    playMoveSound(m, san, white);
+  }
+  function tryMove(from, to) {
+    var ms = legalMoves(view).filter(function (m) { return m.from === from && m.to === to; });
+    if (!ms.length) return false;
+    if (ms.length === 1) { push(ms[0]); return true; }
+    var white = view.turn === 'w', at = view;
+    sel = -1; renderRevPlay();
+    openSheet('<h3>Pilih promosi</h3><div class="promo">' + ['q', 'r', 'b', 'n'].map(function (p) {
+      return '<button data-p="' + p + '" aria-label="' + PID[p] + '">' + pcSvg(white ? p.toUpperCase() : p) + '</button>';
+    }).join('') + '</div>', {
+      bind: function (root) {
+        root.querySelectorAll('[data-p]').forEach(function (b) {
+          b.onclick = function () {
+            closeSheet();
+            if (!$('s-revplay').hidden && view.board.join() === at.board.join()) push(ms.filter(function (m) { return m.promo === b.dataset.p; })[0]);
+          };
+        });
+      }
+    });
+    return true;
+  }
+  function movable(s) { return legalMoves(view).some(function (m) { return m.from === s; }); }
+  board.addEventListener('pointerdown', function (e) {
+    var el = e.button > 0 ? null : e.target.closest('.sq'); // klik kanan dipakai untuk panah (arrows.js)
+    if (!el || !view) return;
+    var s = +el.dataset.s;
+    aim = -1;
+    /* ketuk kotak tujuan: dijalankan saat 'click', supaya di HP ketukan yang sama tidak menutup pilihan promosi */
+    if (sel >= 0 && legalMoves(view).some(function (m) { return m.from === sel && m.to === s; })) { aim = s; return; }
+    if (!movable(s)) { if (sel >= 0) { sel = -1; renderRevPlay(); } return; }
+    grab = { id: e.pointerId, from: s, x: e.clientX, y: e.clientY, size: el.getBoundingClientRect().width, moved: false, was: sel === s };
+    sel = s; renderRevPlay();
+    try { board.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  board.addEventListener('click', function () {
+    var to = aim; aim = -1;
+    if (to >= 0 && sel >= 0) tryMove(sel, to);
+  });
+  board.addEventListener('pointermove', function (e) {
+    if (!grab || e.pointerId !== grab.id) return;
+    var gh = $('ghost');
+    if (!grab.moved) {
+      if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) <= 6) return;
+      grab.moved = true;
+      gh.innerHTML = pcSvg(view.board[grab.from]); gh.className = 'pcs-' + S.pcs;
+      gh.style.width = gh.style.height = grab.size + 'px'; gh.hidden = false;
+      var src = board.querySelector('[data-s="' + grab.from + '"]');
+      if (src) src.classList.add('lift');
+    }
+    gh.style.left = (e.clientX - grab.size / 2) + 'px'; gh.style.top = (e.clientY - grab.size / 2) + 'px';
+  });
+  function drop(e) {
+    if (!grab || e.pointerId !== grab.id) return;
+    var d = grab; grab = null; $('ghost').hidden = true;
+    if (d.moved) {
+      var el = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY);
+      el = el && el.closest('#rpBoard .sq');
+      var to = el ? +el.dataset.s : -1;
+      if (to >= 0 && to !== d.from) { if (tryMove(d.from, to)) return; playSfx('illegal'); sel = -1; }
+    } else if (d.was) sel = -1; // ketuk bidak yang sama: batal pilih
+    else return;
+    renderRevPlay();
+  }
+  board.addEventListener('pointerup', drop);
+  board.addEventListener('pointercancel', drop);
+  function leaveTry() { tri = []; sel = -1; mode = ''; renderRevPlay(); }
+
+  function go(i) { tri = []; sel = -1; rpIdx = i; renderRevPlay(); }
   function step() { go(rpIdx + 1); playSfx('move_self'); }
   function toggle(v) {
+    if (tri.length) { mode = mode === v ? '' : v; renderRevPlay(); return; }
     if (!rpIdx) return;
     mode = mode === v ? '' : v;
     seen = curReviewGame.id + ':' + rpIdx + ':';
     renderRevPlay();
   }
-  $('rpPrev').onclick = function () { go(rpIdx - 1); };
-  $('crFwd').onclick = step;
-  $('rpNext').onclick = function () { if (rpIdx >= curReviewGame.moves.length) show('review'); else step(); };
+  $('rpPrev').onclick = function () { if (tri.length) { tri.pop(); sel = -1; renderRevPlay(); } else go(rpIdx - 1); };
+  $('crFwd').onclick = function () { if (tri.length) leaveTry(); else step(); };
+  $('rpNext').onclick = function () { if (tri.length) leaveTry(); else if (rpIdx >= curReviewGame.moves.length) show('review'); else step(); };
   $('crWhy').onclick = function () { toggle('why'); };
   $('crBest').onclick = function () { toggle('best'); };
   $('rpMoves').onclick = function (e) {
