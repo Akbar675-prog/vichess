@@ -869,5 +869,6 @@ select.ep-in { background: #2f2d2a; }
 .ann-hl { position: absolute; inset: 0; opacity: .75; pointer-events: none; }
 
 /* papan ulasan bisa digerakkan */
-#rpBoard .sq.mv { cursor: pointer; touch-action: none; }
+#rpBoard .sq.can { cursor: pointer; touch-action: none; }
 #crWhy:disabled { opacity: .35; }
+.cr-say .cr-line { font-size: 12px; font-weight: 800; color: #77736b; margin-top: 6px; }
