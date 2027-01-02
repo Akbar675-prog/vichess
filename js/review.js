@@ -430,7 +430,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
   };
 
   /* ---- coba langkah sendiri di papan ulasan: tap atau seret, mouse maupun layar sentuh ---- */
-  var tri = [], triAt = '', sel = -1, grab = null, tried = {}, asked = {}, cue = '', aim = -1, board = $('rpBoard'), view = null;
+  var tri = [], triAt = '', sel = -1, grab = null, tried = {}, asked = {}, cue = '', aim = -1, lastTry = '', board = $('rpBoard'), view = null;
 
   function paintBoard(pos, flip, shown, ci, arr) {
     var h = '', row, col, x, y, s, cls, badge, p, targets = {}, own = {};
@@ -441,7 +441,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     });
     for (row = 0; row < 8; row++) for (col = 0; col < 8; col++) {
       x = flip ? 7 - col : col; y = flip ? 7 - row : row; s = y * 8 + x; p = pos.board[s];
-      cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l') + (own[s] ? ' mv' : '') + (s === sel ? ' sel' : '') + (targets[s] || ''); badge = '';
+      cls = 'sq ' + (((x + y) & 1) ? 'd' : 'l') + (own[s] ? ' can' : '') + (s === sel ? ' sel' : '') + (targets[s] || ''); badge = '';
       if (shown && (s === shown.from || s === shown.to)) cls += ' lm';
       if (shown && ci && s === shown.to) {
         cls += ' hasb';
@@ -494,6 +494,11 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     var cp = after ? (now.turn === 'w' ? after.cp : -after.cp) : null;
     if (over) cp = inCheck(now) ? (now.turn === 'w' ? -30000 : 30000) : 0;
 
+    var coach = coachById(coachSelId), voiced = VOICED.indexOf(coach.id) >= 0, clip = null, mine = prev.turn === g.you;
+    if (j && voiced) {
+      var nth = g.review.steps.slice(0, rpIdx).filter(function (st) { return st.side === prev.turn && st.cat === j.cat; }).length + n - 1;
+      clip = mine ? voiceClip(coach.id, j.cat, nth) : oppClip(coach.id, j.cat, nth);
+    }
     var line = 'Coba: ' + text.trim() + '.', arr = '';
     if (over) line += inCheck(now) ? ' Skakmat!' : ' Pat, remis.';
     if (bad) { var bm = byUci(prev, before.best); if (bm) line += ' Lebih baik ' + toSAN(prev, bm, legalMoves(prev)) + '.'; }
@@ -504,14 +509,25 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     if (!after && !over) line += ' Menghitung…';
 
     seen = id + ':try'; // teks pelatih yang masih dimuat jangan menimpa
-    hush(); stopCoachGreeting();
-    if (activeVo) activeVo.pause();
+    if (lastTry !== k1) { // langkah coba berganti: hentikan suara sebelumnya (memilih bidak tidak menghentikan)
+      lastTry = k1; hush(); stopCoachGreeting();
+      if (activeVo) activeVo.pause();
+    }
     paintBoard(now, flip, last, ci, arr);
-    if (ci && cue === k1) { cue = ''; if (j.cat === 'blunder' || j.cat === 'brilliant') playSfx(j.cat); }
+    var fresh = !!ci && cue === k1;
+    if (fresh) {
+      cue = '';
+      if (j.cat === 'blunder' || j.cat === 'brilliant') playSfx(j.cat);
+      mood = [j.cat, mine];
+      if (face && face.mixer) face.mixer.react(mood[0], mood[1]);
+    }
     var evt = cp === null ? '…' : Math.abs(cp) > 29000 ? 'Mat' : (cp > 0 ? '+' : '') + (cp / 100).toFixed(2);
     $('crSay').innerHTML = '<div class="cr-t">' + (ci ? '<span class="rv-ic" style="background:' + ci[2] + '">' + ci[3] + '</span>' : '') +
-      '<span>' + esc(sans[n - 1] + (ci ? ': ' + ci[1] : '')) + '</span><em>' + evt + '</em></div><p id="crText">' + esc(line) + '</p>';
+      '<span>' + esc(sans[n - 1] + (ci ? ': ' + ci[1] : '')) + '</span><em>' + evt + '</em></div>' +
+      /* pelatih bersuara: kalimatnya dari coach-voices.json, notasi cobaan ditaruh di bawahnya */
+      (voiced ? '<p id="crText">' + esc(clip ? clip.text : '…') + '</p><p class="cr-line">' + esc(text.trim()) + '</p>' : '<p id="crText">' + esc(line) + '</p>');
     if (cp !== null) paintEval(cp, flip);
+    if (fresh && clip && !isMuted) { playVoice(clip.src); talk(clip.text); }
     $('rpSub').textContent = 'Coba langkah';
     $('rpNext').textContent = 'Ke Partai Asli';
     $('crBest').classList.toggle('on', mode === 'best');
