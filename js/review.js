@@ -215,7 +215,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
 
   function speak(g, coach, text, key, facts) {
     /* kunci dari isi fakta, jadi posisi yang sama di permainan lain ikut instan */
-    var el = $('crText'), k = coach.id + '|' + JSON.stringify(facts);
+    var el = $('crText'), k = coach.id + '|' + JSON.stringify(facts), h = hushes;
     function live() { return seen === key && !$('s-revplay').hidden && el.isConnected; }
     var stored = readStore()[k];
     if (stored) lines[k] = lines[k] || Promise.resolve(stored);
@@ -236,7 +236,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
       el.textContent = said;
       if (isMuted) return;
       function play(s) {
-        if (!s || !live() || isMuted) return;
+        if (!s || !live() || isMuted || h !== hushes) return;
         playVoice(s);
         talk(said);
       }
@@ -430,11 +430,11 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
   };
 
   /* ---- coba langkah sendiri di papan ulasan: tap atau seret, mouse maupun layar sentuh ---- */
-  var tri = [], triAt = '', sel = -1, grab = null, tried = {}, asked = {}, cue = '', aim = -1, lastTry = '', board = $('rpBoard'), view = null;
+  var tri = [], triAt = '', sel = -1, grab = null, tried = {}, asked = {}, cue = '', aim = -1, lastTry = '', painted = null, hushes = 0, board = $('rpBoard'), view = null;
 
   function paintBoard(pos, flip, shown, ci, arr) {
     var h = '', row, col, x, y, s, cls, badge, p, targets = {}, own = {};
-    view = pos;
+    view = pos; painted = [pos, flip, shown, ci, arr];
     legalMoves(pos).forEach(function (m) {
       own[m.from] = 1;
       if (m.from === sel) targets[m.to] = m.cap ? ' t hp' : ' t';
@@ -455,6 +455,14 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     board.innerHTML = h + '<svg class="cr-arr" viewBox="0 0 8 8">' + arr + '</svg>';
     applyLook();
     applyBoardImg(board, pick(BOARDS, S.board), flip);
+  }
+  /* memilih bidak cukup menggambar ulang papan: teks, suara, dan ekspresi pelatih tidak disentuh */
+  function repaint() { if (painted) paintBoard.apply(null, painted); }
+  /* bidak sedang digerakkan: pelatih diam sampai bidaknya benar-benar dipindah (batal = tetap diam) */
+  function silence() {
+    hushes++; cue = '';
+    hush(); stopCoachGreeting();
+    if (activeVo) activeVo.pause();
   }
   function paintEval(cp, flip) {
     var bar = $('crEval').style;
@@ -550,7 +558,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     if (!ms.length) return false;
     if (ms.length === 1) { push(ms[0]); return true; }
     var white = view.turn === 'w', at = view;
-    sel = -1; renderRevPlay();
+    sel = -1; repaint();
     openSheet('<h3>Pilih promosi</h3><div class="promo">' + ['q', 'r', 'b', 'n'].map(function (p) {
       return '<button data-p="' + p + '" aria-label="' + PID[p] + '">' + pcSvg(white ? p.toUpperCase() : p) + '</button>';
     }).join('') + '</div>', {
@@ -573,9 +581,9 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
     aim = -1;
     /* ketuk kotak tujuan: dijalankan saat 'click', supaya di HP ketukan yang sama tidak menutup pilihan promosi */
     if (sel >= 0 && legalMoves(view).some(function (m) { return m.from === sel && m.to === s; })) { aim = s; return; }
-    if (!movable(s)) { if (sel >= 0) { sel = -1; renderRevPlay(); } return; }
+    if (!movable(s)) { if (sel >= 0) { sel = -1; repaint(); } return; }
     grab = { id: e.pointerId, from: s, x: e.clientX, y: e.clientY, size: el.getBoundingClientRect().width, moved: false, was: sel === s };
-    sel = s; renderRevPlay();
+    sel = s; silence(); repaint();
     try { board.setPointerCapture(e.pointerId); } catch (er) {}
   });
   board.addEventListener('click', function () {
@@ -605,7 +613,7 @@ var IC = { best: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9
       if (to >= 0 && to !== d.from) { if (tryMove(d.from, to)) return; playSfx('illegal'); sel = -1; }
     } else if (d.was) sel = -1; // ketuk bidak yang sama: batal pilih
     else return;
-    renderRevPlay();
+    repaint();
   }
   board.addEventListener('pointerup', drop);
   board.addEventListener('pointercancel', drop);
